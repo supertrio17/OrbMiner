@@ -538,7 +538,7 @@ async function runEngine(opts) {
       "updater does not log the installer HTTP response");
     assert(main.includes('updateDiagnostic("Installer verification failed"'),
       "updater does not log checksum-stage failures");
-    assert(main.includes("installer.digest") && main.includes("releaseAssetSha256"),
+    assert(main.includes("releaseAssetSha256(installer)") && main.includes("releaseAssetSha256"),
       "updater does not use the SHA-256 digest from GitHub release metadata");
     assert(main.includes("checksumTextSha256") && main.includes("checksumUrl"),
       "updater has no checksum-sidecar fallback");
