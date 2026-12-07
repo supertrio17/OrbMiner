@@ -472,7 +472,7 @@ async function runEngine(opts) {
     assert(main.includes("crypto.timingSafeEqual") && main.includes("crypto.createHash(\"sha256\")"),
       "installer checksum verification is missing");
     assert(main.includes("Get-Process -Id $orbMinerPid"), "update helper does not wait for the app process to exit");
-    assert(main.includes("Start-Process -FilePath $installer -ArgumentList '/S' -Wait"),
+    assert(main.includes("Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait"),
       "update helper does not run the installer silently");
     assert(flow.includes("Get-FileHash -Algorithm SHA256"), "release workflow does not publish the checksum sidecar");
     assert(flow.includes("gh release create"), "release workflow does not publish an installer release");
