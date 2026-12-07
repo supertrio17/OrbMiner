@@ -16,7 +16,7 @@
     "url": "https://github.com/supertrio17/OrbMiner.git"
   },
   "main": "main.js",
-  "author": "OrbMiner - supertrio17",
+  "author": "supertrio17",
   "license": "MIT",
   "private": false,
   "scripts": {
