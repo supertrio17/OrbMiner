@@ -546,8 +546,8 @@ async function runEngine(opts) {
     const digestContext = {};
     vm.createContext(digestContext);
     vm.runInContext(
-      grabFunction(main, "releaseAssetSha256") + "\\n" +
-      grabFunction(main, "checksumTextSha256") + "\\n" +
+      grabFunction(main, "releaseAssetSha256") + "\n" +
+      grabFunction(main, "checksumTextSha256") + "\n" +
       "this.releaseAssetSha256 = releaseAssetSha256; this.checksumTextSha256 = checksumTextSha256;",
       digestContext
     );
