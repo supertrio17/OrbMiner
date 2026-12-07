@@ -18,6 +18,7 @@ concurrency:
 jobs:
   deploy:
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -35,6 +36,21 @@ jobs:
         with:
           path: docs
           name: github-pages-${{ github.run_attempt }}
+      - name: Wait for Pages artifact to become visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          for attempt in $(seq 1 12); do
+            if gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" --jq '.artifacts[].name' | grep -Fxq "$ARTIFACT_NAME"; then
+              echo "Pages artifact is visible to the GitHub API."
+              exit 0
+            fi
+            echo "Artifact metadata is not visible yet (attempt $attempt/12). Retrying..."
+            sleep 5
+          done
+          echo "::error::Pages artifact did not become visible within 60 seconds."
+          exit 1
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
