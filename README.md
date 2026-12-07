@@ -2,7 +2,7 @@
 
 <img src="docs/logo.svg" alt="OrbMiner" width="820">
 
-**English** · [Русский](README.ru.md)
+**English** · [Русский](README.ru.md) · [Project website](https://supertrio17.github.io/OrbMiner/)
 
 # OrbMiner
 ### Discord Quest and Orbs companion for Windows
@@ -16,6 +16,8 @@ OrbMiner is a community-maintained continuation of the original OrbSniper projec
 </div>
 
 ---
+
+[🌐 **OrbMiner project website**](https://supertrio17.github.io/OrbMiner/) · [Download latest release](https://github.com/supertrio17/OrbMiner/releases/latest)
 
 ## Screenshots
 
