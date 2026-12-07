@@ -50,7 +50,7 @@ OrbMiner — независимое продолжение оригинальн�
 
 ```bash
 git clone https://github.com/supertrio17/OrbMiner.git
-cd OrbSniper
+cd OrbMiner
 npm install
 npm start
 ```
