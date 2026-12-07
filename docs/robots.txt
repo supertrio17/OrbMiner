@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://supertrio17.github.io/OrbMiner/sitemap.xml
