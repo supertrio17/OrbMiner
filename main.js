@@ -23,12 +23,13 @@ const STABLE_USER_DATA = path.join(app.getPath("appData"), "OrbMiner");
 app.setPath("userData", STABLE_USER_DATA);
 if (process.platform === "win32") app.setAppUserModelId("com.supertrio17.orbminer");
 
-const VERSION = "1.8.4";
+const VERSION = "1.8.5";
 const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
 const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
 const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
 const MAX_UPDATE_INSTALLER_BYTES = 350 * 1024 * 1024;
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const UPDATE_DIAGNOSTICS_FILE = "update-process.log";
 
 // 9222 is the conventional CDP port, which is exactly why it is so often taken
 // by some other Electron app. We try it first and fall back to a free one.
@@ -268,19 +269,50 @@ function releaseAssetUrlIsTrusted(value) {
     return false;
   }
 }
+function updateDiagnostic(message, details) {
+  try {
+    const directory = path.join(app.getPath("userData"), "updates");
+    fs.mkdirSync(directory, { recursive: true });
+    const logPath = path.join(directory, UPDATE_DIAGNOSTICS_FILE);
+    const extra = details === undefined ? "" : " " + JSON.stringify(details);
+    fs.appendFileSync(logPath,
+      "[" + new Date().toISOString() + "] " + String(message) + extra + "\r\n", "utf8");
+    return logPath;
+  } catch (_) {
+    return null;
+  }
+}
+function updateDiagnosticPath() {
+  return path.join(app.getPath("userData"), "updates", UPDATE_DIAGNOSTICS_FILE);
+}
+function releaseAssetSha256(asset) {
+  const match = String(asset && asset.digest || "").match(/^sha256:([a-f0-9]{64})$/i);
+  return match ? match[1].toLowerCase() : null;
+}
+function checksumTextSha256(value) {
+  const match = String(value || "").match(/\b([a-f0-9]{64})\b/i);
+  return match ? match[1].toLowerCase() : null;
+}
+function safeUrlOrigin(value) {
+  try { return new URL(String(value || "")).origin; } catch (_) { return "unavailable"; }
+}
 function publishUpdate(release) {
   const version = releaseVersion(release);
   if (!version || compareReleaseVersions(version, VERSION) <= 0 || version === notifiedUpdateVersion) return;
 
-  // Only offer updates when both the installer and its SHA-256 sidecar are
-  // uploaded. This avoids exposing half-published GitHub releases.
-  const installerName = `OrbMiner-Setup-${version}.exe`;
+  const installerName = "OrbMiner-Setup-" + version + ".exe";
   const assets = Array.isArray(release.assets) ? release.assets : [];
   const installer = assets.find((a) => a && a.name === installerName && a.state === "uploaded");
-  const checksum = assets.find((a) => a && a.name === `${installerName}.sha256` && a.state === "uploaded");
-  if (!installer || !checksum || !installer.size || installer.size > MAX_UPDATE_INSTALLER_BYTES ||
+  const checksum = assets.find((a) => a && a.name === installerName + ".sha256" && a.state === "uploaded");
+  const installerDigest = releaseAssetSha256(installer);
+  const checksumUrl = checksum && releaseAssetUrlIsTrusted(checksum.browser_download_url)
+    ? checksum.browser_download_url : null;
+
+  // Prefer GitHub's SHA-256 digest in the release API response. The sidecar is
+  // retained as a fallback for older releases or API responses without digest.
+  if (!installer || !installer.size || installer.size > MAX_UPDATE_INSTALLER_BYTES ||
       !releaseAssetUrlIsTrusted(installer.browser_download_url) ||
-      !releaseAssetUrlIsTrusted(checksum.browser_download_url)) return;
+      (!installerDigest && !checksumUrl)) return;
 
   notifiedUpdateVersion = version;
   pendingUpdate = {
@@ -288,14 +320,22 @@ function publishUpdate(release) {
     installerName,
     installerSize: installer.size,
     installerUrl: installer.browser_download_url,
-    checksumUrl: checksum.browser_download_url
+    installerDigest,
+    checksumUrl
   };
+  updateDiagnostic("Update available", {
+    appVersion: VERSION,
+    targetVersion: version,
+    installerSize: installer.size,
+    releaseDigestAvailable: Boolean(installerDigest),
+    checksumFallbackAvailable: Boolean(checksumUrl)
+  });
   send("app:update-available", { version });
   try {
     if (Notification.isSupported()) {
       const notice = new Notification({
         title: "OrbMiner update available",
-        body: `Version ${version} is ready. Open OrbMiner to download and install it.`
+        body: "Version " + version + " is ready. Open OrbMiner to download and install it."
       });
       notice.on("click", showMainWindow);
       notice.show();
@@ -304,61 +344,144 @@ function publishUpdate(release) {
 }
 async function downloadUpdateInstaller() {
   if (!pendingUpdate) throw new Error("No verified OrbMiner update is available.");
+  const update = { ...pendingUpdate };
   const updateDir = path.join(app.getPath("userData"), "updates");
   fs.mkdirSync(updateDir, { recursive: true });
-  const destination = path.join(updateDir, pendingUpdate.installerName);
+  const destination = path.join(updateDir, update.installerName);
   const partial = destination + ".part";
+  const logPath = updateDiagnosticPath();
+
+  updateDiagnostic("Download attempt started", {
+    appVersion: VERSION,
+    targetVersion: update.version,
+    installerName: update.installerName,
+    expectedSize: update.installerSize,
+    expectedDigestAvailable: Boolean(update.installerDigest),
+    checksumFallbackAvailable: Boolean(update.checksumUrl)
+  });
+
   try { fs.rmSync(partial, { force: true }); } catch (_) {}
   try { fs.rmSync(destination, { force: true }); } catch (_) {}
 
   send("app:update-status", { stage: "downloading" });
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+  const downloadTimeout = setTimeout(() => controller.abort(), 5 * 60 * 1000);
   try {
-    const response = await fetch(pendingUpdate.installerUrl, {
-      headers: { "User-Agent": `OrbMiner/${VERSION}`, Accept: "application/octet-stream" },
+    updateDiagnostic("Requesting installer asset", { urlOrigin: safeUrlOrigin(update.installerUrl) });
+    const response = await fetch(update.installerUrl, {
+      headers: { "User-Agent": "OrbMiner/" + VERSION, Accept: "application/octet-stream" },
       signal: controller.signal,
       redirect: "follow"
     });
-    if (!response.ok || !response.body) throw new Error(`Installer download failed (HTTP ${response.status}).`);
+    updateDiagnostic("Installer response received", {
+      status: response.status,
+      ok: response.ok,
+      redirected: response.redirected,
+      finalOrigin: safeUrlOrigin(response.url),
+      contentLength: response.headers.get("content-length") || null,
+      contentType: response.headers.get("content-type") || null
+    });
+    if (!response.ok || !response.body) {
+      throw new Error("Installer download failed (HTTP " + response.status + ").");
+    }
     const contentLength = Number(response.headers.get("content-length") || 0);
     if ((contentLength && contentLength > MAX_UPDATE_INSTALLER_BYTES) ||
-        (pendingUpdate.installerSize && pendingUpdate.installerSize > MAX_UPDATE_INSTALLER_BYTES)) {
+        (update.installerSize && update.installerSize > MAX_UPDATE_INSTALLER_BYTES)) {
       throw new Error("The installer is larger than the allowed download size.");
     }
-    await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(partial, { flags: "wx" }));
+    await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(partial, { flags: "w" }));
+    const downloaded = fs.statSync(partial).size;
+    updateDiagnostic("Installer download completed", {
+      downloadedBytes: downloaded,
+      expectedBytes: update.installerSize || null
+    });
+    if (!Number.isSafeInteger(downloaded) || downloaded <= 0) {
+      throw new Error("The downloaded installer is empty or has an invalid size.");
+    }
+    if (downloaded > MAX_UPDATE_INSTALLER_BYTES) {
+      throw new Error("The downloaded installer is larger than the allowed download size.");
+    }
+    if (update.installerSize && downloaded !== update.installerSize) {
+      throw new Error("Installer size mismatch: expected " + update.installerSize +
+        " bytes but received " + downloaded + " bytes.");
+    }
   } catch (error) {
+    updateDiagnostic("Installer download failed", {
+      name: String(error && error.name || "Error"),
+      message: String(error && error.message || error),
+      code: error && error.code ? String(error.code) : null
+    });
     try { fs.rmSync(partial, { force: true }); } catch (_) {}
-    throw error;
+    throw new Error("Installer download failed: " + String(error && error.message || error) +
+      " Diagnostics: " + logPath);
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(downloadTimeout);
   }
 
   send("app:update-status", { stage: "verifying" });
   try {
-    const checksumResponse = await fetch(pendingUpdate.checksumUrl, {
-      headers: { "User-Agent": `OrbMiner/${VERSION}`, Accept: "text/plain" },
-      signal: AbortSignal.timeout(15000),
-      redirect: "follow"
+    let expected = update.installerDigest;
+    if (expected) {
+      updateDiagnostic("Using SHA-256 digest from GitHub release metadata.");
+    } else {
+      if (!update.checksumUrl) throw new Error("GitHub did not provide an installer digest or checksum URL.");
+      updateDiagnostic("Fetching checksum sidecar", { urlOrigin: safeUrlOrigin(update.checksumUrl) });
+      const checksumResponse = await fetch(update.checksumUrl, {
+        headers: { "User-Agent": "OrbMiner/" + VERSION, Accept: "text/plain" },
+        signal: AbortSignal.timeout(30000),
+        redirect: "follow"
+      });
+      updateDiagnostic("Checksum response received", {
+        status: checksumResponse.status,
+        ok: checksumResponse.ok,
+        redirected: checksumResponse.redirected,
+        finalOrigin: safeUrlOrigin(checksumResponse.url),
+        contentType: checksumResponse.headers.get("content-type") || null
+      });
+      if (!checksumResponse.ok) {
+        throw new Error("Could not download the installer checksum (HTTP " + checksumResponse.status + ").");
+      }
+      const checksumText = await checksumResponse.text();
+      expected = checksumTextSha256(checksumText);
+      updateDiagnostic("Checksum sidecar parsed", {
+        digestFound: Boolean(expected),
+        responseCharacters: checksumText.length
+      });
+      if (!expected) throw new Error("The release checksum file does not contain a valid SHA-256 digest.");
+    }
+
+    updateDiagnostic("Computing downloaded installer SHA-256", {
+      downloadedBytes: fs.statSync(partial).size
     });
-    if (!checksumResponse.ok) throw new Error("Could not download the installer checksum.");
-    const checksumText = await checksumResponse.text();
-    const match = checksumText.match(/\b([a-f0-9]{64})\b/i);
-    if (!match) throw new Error("The release checksum file is invalid.");
     const hash = crypto.createHash("sha256");
     for await (const chunk of fs.createReadStream(partial)) hash.update(chunk);
     const actual = hash.digest("hex");
-    const expected = match[1].toLowerCase();
     const actualBytes = Buffer.from(actual, "hex");
     const expectedBytes = Buffer.from(expected, "hex");
+    updateDiagnostic("Installer SHA-256 computed", {
+      expected: expected,
+      actual: actual,
+      matches: crypto.timingSafeEqual(actualBytes, expectedBytes)
+    });
     if (!crypto.timingSafeEqual(actualBytes, expectedBytes)) {
       throw new Error("Installer checksum mismatch. The downloaded file was rejected.");
     }
+
     fs.renameSync(partial, destination);
+    updateDiagnostic("Installer verified and moved into place", {
+      destinationName: update.installerName,
+      bytes: fs.statSync(destination).size
+    });
   } catch (error) {
+    updateDiagnostic("Installer verification failed", {
+      name: String(error && error.name || "Error"),
+      message: String(error && error.message || error),
+      code: error && error.code ? String(error.code) : null
+    });
     try { fs.rmSync(partial, { force: true }); } catch (_) {}
     try { fs.rmSync(destination, { force: true }); } catch (_) {}
-    throw error;
+    throw new Error("Installer verification failed: " + String(error && error.message || error) +
+      " Diagnostics: " + logPath);
   }
   return destination;
 }
@@ -409,6 +532,7 @@ function startInstallerAfterExit(installerPath) {
   // active ANSI code page. A BOM keeps user-profile paths with non-ASCII
   // characters intact.
   fs.writeFileSync(helper, "\uFEFF" + script, "utf8");
+  updateDiagnostic("PowerShell handoff prepared", { helper: path.basename(helper), installer: path.basename(installerPath), pid: process.pid });
   // A stale log must never satisfy the startup handshake for a new attempt.
   fs.rmSync(log, { force: true });
   fs.writeFileSync(launchLog, "[" + new Date().toISOString() + "] Preparing PowerShell helper.\r\n", "utf8");
@@ -425,6 +549,7 @@ function startInstallerAfterExit(installerPath) {
     if (startupPoll) clearInterval(startupPoll);
     updateInstallInProgress = false;
     try { writeLaunchLog("ERROR: " + error.message); } catch (_) {}
+    updateDiagnostic("PowerShell helper startup failed", { message: String(error && error.message || error) });
     send("app:update-status", {
       stage: "error",
       message: "The update helper did not start correctly: " + error.message +
@@ -444,6 +569,7 @@ function startInstallerAfterExit(installerPath) {
         helperConfirmed = true;
         clearInterval(startupPoll);
         try { writeLaunchLog("PowerShell script confirmed startup; closing OrbMiner for installation."); } catch (_) {}
+        updateDiagnostic("PowerShell script confirmed startup; closing OrbMiner.");
         send("app:update-status", { stage: "installing" });
         updateInstallInProgress = true;
         isQuitting = true;
@@ -466,13 +592,16 @@ function startInstallerAfterExit(installerPath) {
 async function installPendingUpdate() {
   if (updateInstallInProgress) return { started: true };
   if (!pendingUpdate) throw new Error("No update is ready to install.");
+  updateDiagnostic("User started update installation", { targetVersion: pendingUpdate.version });
   updateInstallInProgress = true;
   try {
     const installer = await downloadUpdateInstaller();
+    updateDiagnostic("Starting post-exit installer handoff", { installer: path.basename(installer) });
     startInstallerAfterExit(installer);
     return { started: true };
   } catch (error) {
     updateInstallInProgress = false;
+    updateDiagnostic("Update attempt failed", { name: String(error && error.name || "Error"), message: String(error && error.message || error), stack: error && error.stack ? String(error.stack).slice(0, 3000) : null });
     send("app:update-status", { stage: "error", message: error.message });
     throw error;
   }
