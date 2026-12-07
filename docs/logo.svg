@@ -72,7 +72,7 @@
   <ellipse cx="114" cy="108" rx="17" ry="10" fill="#ffffff" opacity=".6" transform="rotate(-32 114 108)"/>
 </svg>
   <g transform="translate(372 0)">
-    <text x="0" y="166" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="100" font-weight="700" letter-spacing="-3" fill="#f3f5f8">Orb<tspan fill="url(#amber)">Sniper</tspan></text>
+    <text x="0" y="166" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="100" font-weight="700" letter-spacing="-3" fill="#f3f5f8">Orb<tspan fill="url(#amber)">Miner</tspan></text>
     <text x="4" y="216" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="28" font-weight="500" fill="#a3acb9">Discord Quest & Orbs companion</text>
     <g transform="translate(4 248)">
       <rect x="0" width="120" height="36" rx="9" fill="#12151b" stroke="#262b34" stroke-width="1.5"/><text x="60.0" y="23.4" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="600" fill="#a3acb9">no token</text>
