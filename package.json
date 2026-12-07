@@ -1,6 +1,6 @@
 {
   "name": "orbminer",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "OrbMiner is a Discord Orbs and Quest companion maintained by supertrio17.",
   "keywords": [
     "discord",
@@ -10,13 +10,10 @@
     "automation",
     "farming"
   ],
-  "homepage": "https://github.com/supertrio17/OrbSniper",
+  "homepage": "https://supertrio17.github.io/OrbMiner/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/supertrio17/OrbSniper.git"
-  },
-  "bugs": {
-    "url": "https://github.com/supertrio17/OrbSniper/issues"
+    "url": "https://github.com/supertrio17/OrbMiner.git"
   },
   "main": "main.js",
   "author": "supertrio17",

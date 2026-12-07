@@ -23,8 +23,8 @@ const STABLE_USER_DATA = path.join(app.getPath("appData"), "OrbMiner");
 app.setPath("userData", STABLE_USER_DATA);
 if (process.platform === "win32") app.setAppUserModelId("com.supertrio17.orbminer");
 
-const VERSION = "1.8.0";
-const UPDATE_REPOSITORY = "supertrio17/OrbSniper";
+const VERSION = "1.8.1";
+const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
 const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
 const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
 const MAX_UPDATE_INSTALLER_BYTES = 350 * 1024 * 1024;
@@ -256,7 +256,7 @@ function releaseAssetUrlIsTrusted(value) {
   try {
     const u = new URL(String(value || ""));
     return u.protocol === "https:" && u.hostname === "github.com" &&
-      /^\/supertrio17\/(?:OrbSniper|OrbMiner)\/releases\/download\//.test(u.pathname);
+      /^\/supertrio17\/OrbMiner\/releases\/download\//.test(u.pathname);
   } catch (_) {
     return false;
   }

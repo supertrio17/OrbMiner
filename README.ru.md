@@ -2,18 +2,20 @@
 
 <img src="docs/logo.svg" alt="OrbMiner" width="820">
 
-**Русский** · [English](README.md)
+**Русский** · [English](README.md) · [Сайт проекта](https://supertrio17.github.io/OrbMiner/)
 
 # OrbMiner
 ### Помощник для Discord-квестов и орбов на Windows
 
 OrbMiner — независимое продолжение оригинального проекта OrbSniper, которое поддерживает сообщество. Приложение работает с установленным Discord, содержит очередь квестов, автоматическую обработку заданий, обновление баланса орбов и уведомления о новых версиях.
 
-[**Скачать OrbMiner**](https://github.com/supertrio17/OrbSniper/releases/latest) · [Возможности](#возможности) · [Настройки](#настройки) · [FAQ](#faq)
+[**Скачать OrbMiner**](https://github.com/supertrio17/OrbMiner/releases/latest) · [Возможности](#возможности) · [Настройки](#настройки) · [FAQ](#faq)
 
 </div>
 
 ---
+
+[🌐 **Сайт OrbMiner**](https://supertrio17.github.io/OrbMiner/) · [Скачать последнюю версию](https://github.com/supertrio17/OrbMiner/releases/latest)
 
 ## Возможности
 
@@ -38,7 +40,7 @@ OrbMiner — независимое продолжение оригинальн�
 
 ## Установка
 
-Скачай **OrbMiner-Setup-1.8.0.exe** из [GitHub Releases](https://github.com/supertrio17/OrbSniper/releases/latest) и запусти. Он устанавливает OrbMiner для текущего пользователя в одну постоянную папку `%LOCALAPPDATA%\\Programs\\OrbMiner`; права администратора и Node.js не нужны.
+Скачай **OrbMiner-Setup-1.8.1.exe** из [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) и запусти. Он устанавливает OrbMiner для текущего пользователя в одну постоянную папку `%LOCALAPPDATA%\\Programs\\OrbMiner`; права администратора и Node.js не нужны.
 
 ### Переход со старой портативной версии
 
@@ -47,8 +49,8 @@ OrbMiner — независимое продолжение оригинальн�
 ## Запуск из исходников
 
 ```bash
-git clone https://github.com/supertrio17/OrbSniper.git
-cd OrbSniper
+git clone https://github.com/supertrio17/OrbMiner.git
+cd OrbMiner
 npm install
 npm start
 ```
@@ -65,7 +67,7 @@ npm test
 npm run dist
 ```
 
-Установщик появится как `dist\\OrbMiner-Setup-1.8.0.exe`. Для тестовой распакованной сборки есть `npm run dist:dir`.
+Установщик появится как `dist\\OrbMiner-Setup-1.8.1.exe`. Для тестовой распакованной сборки есть `npm run dist:dir`.
 
 ## Управление
 
