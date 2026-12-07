@@ -453,6 +453,18 @@ async function runEngine(opts) {
     assert(main.includes('"OrbSniper", "orbsniper", "orbminer"'), "legacy profile locations are not migrated");
     assert(main.includes('["settings.json", "port.json"]'), "preferences/remembered Discord port are not migrated");
   });
+  await check("installer handoff is confirmed and leaves a diagnostic log", () => {
+    const main = read("main.js");
+    assert(main.includes('const log = path.join(path.dirname(installerPath), "install-update.log")'),
+      "updater does not create a persistent installer log");
+    assert(main.includes('child.once("spawn"'), "app does not wait for Windows to spawn the helper");
+    assert(main.includes('child.once("error"'), "helper startup failures are not surfaced");
+    assert(main.includes('fs.writeFileSync(helper, "\\uFEFF" + script, "utf8")'),
+      "PowerShell helper is not written with a UTF-8 BOM for non-ASCII Windows profile paths");
+    assert(main.includes("Add-Content -LiteralPath $log"), "PowerShell helper does not persist its progress");
+    assert(main.includes("Installer exit code:"), "installer exit code is not recorded");
+    assert(main.includes("Timed out waiting for OrbMiner to exit."), "helper has no process-exit timeout");
+  });
   await check("update installer is downloaded, SHA-256 verified, and installed after exit", () => {
     const main = read("main.js");
     const flow = read(".github/workflows/release.yml");
@@ -460,7 +472,7 @@ async function runEngine(opts) {
     assert(main.includes("crypto.timingSafeEqual") && main.includes("crypto.createHash(\"sha256\")"),
       "installer checksum verification is missing");
     assert(main.includes("Get-Process -Id $orbMinerPid"), "update helper does not wait for the app process to exit");
-    assert(main.includes("Start-Process -FilePath $installer -ArgumentList '/S' -Wait"),
+    assert(main.includes("Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait"),
       "update helper does not run the installer silently");
     assert(flow.includes("Get-FileHash -Algorithm SHA256"), "release workflow does not publish the checksum sidecar");
     assert(flow.includes("gh release create"), "release workflow does not publish an installer release");

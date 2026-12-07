@@ -23,7 +23,7 @@ const STABLE_USER_DATA = path.join(app.getPath("appData"), "OrbMiner");
 app.setPath("userData", STABLE_USER_DATA);
 if (process.platform === "win32") app.setAppUserModelId("com.supertrio17.orbminer");
 
-const VERSION = "1.8.1";
+const VERSION = "1.8.2";
 const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
 const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
 const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
@@ -364,32 +364,65 @@ function startInstallerAfterExit(installerPath) {
   if (!fs.existsSync(powershell)) throw new Error("Windows PowerShell was not found.");
   const psQuote = (value) => "'" + String(value).replace(/'/g, "''") + "'";
   const helper = path.join(path.dirname(installerPath), "install-update.ps1");
+  const log = path.join(path.dirname(installerPath), "install-update.log");
   const script = [
     "$ErrorActionPreference = 'Stop'",
-    `$orbMinerPid = ${process.pid}`,
-    "while (Get-Process -Id $orbMinerPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }",
-    `$installer = ${psQuote(installerPath)}`,
-    "Start-Process -FilePath $installer -ArgumentList '/S' -Wait",
-    "if (Test-Path -LiteralPath $installer) { Remove-Item -LiteralPath $installer -Force }",
-    "if (Test-Path -LiteralPath $PSCommandPath) { Remove-Item -LiteralPath $PSCommandPath -Force }"
+    `$log = ${psQuote(log)}`,
+    "function Write-UpdateLog([string]$message) {",
+    "  $timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'",
+    "  Add-Content -LiteralPath $log -Value \"[$timestamp] $message\" -Encoding UTF8",
+    "}",
+    "try {",
+    `  $orbMinerPid = ${process.pid}`,
+    "  Write-UpdateLog 'Updater helper started.'",
+    "  $deadline = (Get-Date).AddMinutes(2)",
+    "  while (Get-Process -Id $orbMinerPid -ErrorAction SilentlyContinue) {",
+    "    if ((Get-Date) -gt $deadline) { throw 'Timed out waiting for OrbMiner to exit.' }",
+    "    Start-Sleep -Milliseconds 400",
+    "  }",
+    "  Write-UpdateLog 'OrbMiner process exited.'",
+    `  $installer = ${psQuote(installerPath)}`,
+    "  if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Downloaded installer is missing.' }",
+    "  Write-UpdateLog 'Starting NSIS installer silently.'",
+    "  $installerProcess = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait",
+    "  Write-UpdateLog ('Installer exit code: ' + $installerProcess.ExitCode)",
+    "  if ($installerProcess.ExitCode -ne 0) { throw ('Installer exited with code ' + $installerProcess.ExitCode) }",
+    "  Write-UpdateLog 'Installer completed successfully.'",
+    "  Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue",
+    "} catch {",
+    "  try { Write-UpdateLog ('ERROR: ' + $_.Exception.Message) } catch {}",
+    "  exit 1",
+    "}"
   ].join("\r\n");
-  fs.writeFileSync(helper, script, "utf8");
+  // Windows PowerShell 5.1 otherwise decodes UTF-8 without a BOM using the
+  // active ANSI code page. A BOM keeps user-profile paths with non-ASCII
+  // characters intact.
+  fs.writeFileSync(helper, "\uFEFF" + script, "utf8");
   const child = spawn(powershell, [
     "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper
   ], { detached: true, windowsHide: true, stdio: "ignore" });
+
+  // Do not close OrbMiner until Windows confirms that the helper process was
+  // created. If PowerShell cannot be started, keep the app open and surface the
+  // error instead of leaving the user with a silently closed app.
   child.once("error", (error) => {
-    uiLog("[!] Could not start the installer helper: " + error.message);
+    updateInstallInProgress = false;
+    send("app:update-status", {
+      stage: "error",
+      message: "Could not start the update helper: " + error.message + ". Log: " + log
+    });
+  });
+  child.once("spawn", () => {
+    send("app:update-status", { stage: "installing" });
+    updateInstallInProgress = true;
+    isQuitting = true;
+    stopUpdateChecks();
+    if (state.running) stopFlow();
+    if (tray) { try { tray.destroy(); } catch (_) {} tray = null; }
+    // The detached helper waits for this PID to exit before replacing the app.
+    app.quit();
   });
   child.unref();
-
-  send("app:update-status", { stage: "installing" });
-  updateInstallInProgress = true;
-  isQuitting = true;
-  stopUpdateChecks();
-  if (state.running) stopFlow();
-  if (tray) { try { tray.destroy(); } catch (_) {} tray = null; }
-  // The detached helper waits for this PID to exit before replacing the app.
-  app.quit();
 }
 async function installPendingUpdate() {
   if (updateInstallInProgress) return { started: true };
