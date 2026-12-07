@@ -266,8 +266,10 @@ async function runEngine(opts) {
     const lock = JSON.parse(read("package-lock.json"));
     const main = read("main.js");
     assert(/^\d+\.\d+\.\d+$/.test(pkg.version), "package.json version is not a valid semver version");
-    assert(lock.version === pkg.version && lock.packages[""].version === pkg.version,
-      "package-lock.json version does not match package.json");
+    assert(lock.version === pkg.version,
+      "package-lock.json root version " + lock.version + " does not match package.json " + pkg.version);
+    assert(lock.packages[""].version === pkg.version,
+      "package-lock.json packages[\"\"] version " + lock.packages[""].version + " does not match package.json " + pkg.version);
     assert(main.includes(`const VERSION = "${pkg.version}";`), "Electron UI version does not match package.json");
     assert(main.includes('args.push("--autostart")'), "Windows login args do not enable farming startup");
     assert(main.includes('app.setLoginItemSettings({ openAtLogin: true, name: "OrbMiner"'),
