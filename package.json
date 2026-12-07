@@ -1,7 +1,7 @@
 {
-  "name": "orbsniper",
-  "version": "1.7.0",
-  "description": "OrbSniper farms Discord Orbs for you. Auto-accepts, completes and claims Discord Quests while you AFK. No token needed.",
+  "name": "orbminer",
+  "version": "1.8.0",
+  "description": "OrbMiner is a Discord Orbs and Quest companion maintained by supertrio17.",
   "keywords": [
     "discord",
     "quests",
@@ -10,16 +10,16 @@
     "automation",
     "farming"
   ],
-  "homepage": "https://github.com/syntaxixr/OrbSniper",
+  "homepage": "https://github.com/supertrio17/OrbMiner",
   "repository": {
     "type": "git",
-    "url": "https://github.com/syntaxixr/OrbSniper.git"
+    "url": "https://github.com/supertrio17/OrbMiner.git"
   },
   "bugs": {
-    "url": "https://github.com/syntaxixr/OrbSniper/issues"
+    "url": "https://github.com/supertrio17/OrbMiner/issues"
   },
   "main": "main.js",
-  "author": "synaps_ss",
+  "author": "supertrio17 (continuation of the original OrbSniper project by synaps_ss)",
   "license": "MIT",
   "private": false,
   "scripts": {
@@ -39,7 +39,7 @@
   },
   "build": {
     "appId": "com.synaps.orbsniper",
-    "productName": "OrbSniper",
+    "productName": "OrbMiner",
     "directories": {
       "output": "dist"
     },
@@ -69,7 +69,7 @@
       ]
     },
     "portable": {
-      "artifactName": "OrbSniper.exe"
+      "artifactName": "OrbMiner.exe"
     },
     "electronLanguages": [
       "en-US",

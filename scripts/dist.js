@@ -1,5 +1,5 @@
 /*!
- * OrbSniper - release build
+ * OrbMiner - release build
  * node scripts/dist.js
  *
  * Same as `electron-builder --win`, with one change: the portable exe gets our

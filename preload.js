@@ -8,7 +8,6 @@ contextBridge.exposeInMainWorld("sniper", {
   copyText: (text) => ipcRenderer.invoke("app:copy", text),
   openExternal: (url) => ipcRenderer.invoke("app:open", url),
   getVersion: () => ipcRenderer.invoke("app:version"),
-  getDonateAddress: () => ipcRenderer.invoke("app:donateAddress"),
   getSettings: () => ipcRenderer.invoke("app:getSettings"),
   saveSettings: (patch) => ipcRenderer.invoke("app:saveSettings", patch),
   minimize: () => ipcRenderer.invoke("win:minimize"),
@@ -23,5 +22,6 @@ contextBridge.exposeInMainWorld("sniper", {
   onTally: (cb) => ipcRenderer.on("sniper:tally", (_, m) => cb(m)),
   onPhase: (cb) => ipcRenderer.on("sniper:phase", (_, m) => cb(m)),
   onDone: (cb) => ipcRenderer.on("sniper:done", (_, m) => cb(m)),
-  onRunning: (cb) => ipcRenderer.on("sniper:running", (_, m) => cb(m))
+  onRunning: (cb) => ipcRenderer.on("sniper:running", (_, m) => cb(m)),
+  onUpdateAvailable: (cb) => ipcRenderer.on("app:update-available", (_, m) => cb(m))
 });

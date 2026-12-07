@@ -1,5 +1,5 @@
 /*!
- * OrbSniper - checks that run without Discord, Electron or a network.
+ * OrbMiner - checks that run without Discord, Electron or a network.
  * node test/run.js
  */
 
@@ -201,8 +201,8 @@ async function runEngine(opts) {
   const sandbox = {
     console: {
       log(msg) {
-        if (typeof msg === "string" && msg.startsWith("__ORBSNIPER__")) {
-          try { events.push(JSON.parse(msg.slice("__ORBSNIPER__".length))); } catch (_) {}
+        if (typeof msg === "string" && msg.startsWith("__ORBMINER__")) {
+          try { events.push(JSON.parse(msg.slice("__ORBMINER__".length))); } catch (_) {}
         }
       },
       error() {}
@@ -252,7 +252,7 @@ async function runEngine(opts) {
 }
 
 (async function main() {
-  console.log("\nOrbSniper test suite\n");
+  console.log("\nOrbMiner test suite\n");
 
   console.log("syntax");
   for (const f of ["main.js", "preload.js", "quest.js", "renderer/app.js", "renderer/i18n.js", "scripts/dist.js", "test/run.js"]) {
@@ -265,10 +265,10 @@ async function runEngine(opts) {
     const pkg = JSON.parse(read("package.json"));
     const lock = JSON.parse(read("package-lock.json"));
     const main = read("main.js");
-    assert(pkg.version === "1.7.0", "package.json version is not 1.7.0");
+    assert(pkg.version === "1.8.0", "package.json version is not 1.8.0");
     assert(lock.version === pkg.version && lock.packages[""].version === pkg.version,
       "package-lock.json version does not match package.json");
-    assert(main.includes('const VERSION = "1.7.0";'), "Electron UI version is not 1.7.0");
+    assert(main.includes('const VERSION = "1.8.0";'), "Electron UI version is not 1.8.0");
     assert(main.includes('args.push("--autostart")'), "Windows login args do not enable farming startup");
     assert(main.includes('runFlow({ startup: true })'), "login startup does not start the worker");
     assert(/if \(startup\)\s*\{\s*\/\//.test(main) &&
@@ -276,6 +276,30 @@ async function runEngine(opts) {
       "auto-start must leave an already-running normal Discord instance untouched");
   });
 
+  await check("OrbMiner branding, GitHub updates and attribution are wired", () => {
+    const main = read("main.js");
+    const preload = read("preload.js");
+    const app = read("renderer/app.js");
+    const html = read("renderer/index.html");
+    assert(main.includes('UPDATE_REPOSITORY = "supertrio17/OrbMiner"'), "updater points at the wrong repository");
+    assert(main.includes("UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000"), "update checks are not scheduled");
+    assert(main.includes("new Notification("), "no Windows update notification");
+    assert(preload.includes("onUpdateAvailable"), "update event is not exposed to the renderer");
+    assert(app.includes("onUpdateAvailable"), "renderer does not handle updates");
+    assert(html.includes('id="update-banner"') && html.includes('id="btn-update"'), "no update banner or release link");
+    assert(html.includes("synaps_ss") && html.includes("supertrio17"), "original author/maintainer credit is missing");
+    assert(!html.includes("Telegram") && !html.includes("modal-donate"), "Telegram/donation UI is still present");
+  });
+  await check("account Orbs and active quest queue refresh every scan", () => {
+    const quest = read("quest.js");
+    const app = read("renderer/app.js");
+    assert(quest.includes("reportAccount(true)"), "fresh balance is not requested periodically");
+    assert(quest.includes("periodicRefreshTimer = setInterval"), "no periodic account refresh timer");
+    assert(quest.includes("!quest?.userStatus?.completedAt") && quest.includes("!quest?.userStatus?.claimedAt"),
+      "completed/claimed quests are still emitted to the active queue");
+    assert(app.includes('q.status !== "completed" && q.status !== "claimed"'),
+      "renderer does not filter completed and claimed quests");
+  });
   console.log("\ntranslations");
   const { I18N, LANGS } = loadI18N();
   await check("every language in LANGS has a dictionary", () => {

@@ -1,6 +1,6 @@
-# Contributing
+# Contributing to OrbMiner
 
-Thanks for wanting to help. A few things worth knowing before you start.
+OrbMiner is maintained by supertrio17 and inspired by the original OrbSniper project by synaps_ss. Thanks for helping continue it.
 
 ## Reporting a bug
 
@@ -15,8 +15,8 @@ Open an issue and describe what problem it solves for you. Concrete beats abstra
 ## Sending code
 
 ```bash
-git clone https://github.com/syntaxixr/OrbSniper.git
-cd OrbSniper
+git clone https://github.com/supertrio17/OrbMiner.git
+cd OrbMiner
 npm install
 npm start
 ```

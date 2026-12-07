@@ -1,12 +1,11 @@
 /*!
- * OrbSniper v1.7.0 - Discord Orb farmer (GUI)
- * Copyright (c) 2026 synaps_ss - tg: @synaps_ss
+ * OrbMiner v1.7.0 - Discord Orb farmer (GUI)
+ * Copyright (c) 2026 synaps_ss (original project); OrbMiner maintenance by supertrio17
  * Licensed under MIT.
  */
 
-const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage } = require("electron");
+const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, Notification } = require("electron");
 
-const DONATE_ADDRESS = "TJXGAkovUoA2z9C7mWBiB9SGLVQu6oSsf";
 const { execFileSync, spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -15,14 +14,18 @@ const net = require("net");
 const crypto = require("crypto");
 const WebSocket = require("ws");
 
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
+const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
+const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
+const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
+const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 // 9222 is the conventional CDP port, which is exactly why it is so often taken
 // by some other Electron app. We try it first and fall back to a free one.
 const DEFAULT_PORT = 9222;
 const PORT_RANGE_END = 9260;
 
-const EVENT_TAG = "__ORBSNIPER__";
+const EVENT_TAG = "__ORBMINER__";
 const ALIVE_TIMEOUT_MS = 90 * 1000;   // no engine event for this long -> re-inject
 const RECONNECT_TRIES = 20;           // Discord restarts (updates) are survivable
 
@@ -127,9 +130,9 @@ function ensureTray() {
     const image = nativeImage.createFromPath(path.join(__dirname, "icon.ico"));
     if (!image || image.isEmpty()) return false;
     tray = new Tray(image.resize({ width: 16, height: 16 }));
-    tray.setToolTip("OrbSniper");
+    tray.setToolTip("OrbMiner");
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: "Open OrbSniper", click: showMainWindow },
+      { label: "Open OrbMiner", click: showMainWindow },
       { type: "separator" },
       { label: state.running ? "Quest worker: running" : "Quest worker: stopped", enabled: false },
       { type: "separator" },
@@ -150,9 +153,9 @@ function syncTray() {
 function updateTrayStatus() {
   if (!tray) return;
   try {
-    tray.setToolTip(state.running ? "OrbSniper — running" : "OrbSniper — stopped");
+    tray.setToolTip(state.running ? "OrbMiner — running" : "OrbMiner — stopped");
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: "Open OrbSniper", click: showMainWindow },
+      { label: "Open OrbMiner", click: showMainWindow },
       { type: "separator" },
       { label: state.running ? "Quest worker: running" : "Quest worker: stopped", enabled: false },
       { type: "separator" },
@@ -189,6 +192,84 @@ function saveSettings(patch) {
   syncTray();
   syncEnginePreferences();
   return { ...appSettings };
+}
+
+
+/* ---------- GitHub release updates ---------- */
+let pendingUpdate = null;
+let notifiedUpdateVersion = null;
+let updateInitialTimeout = null;
+let updateInterval = null;
+
+function releaseVersion(release) {
+  const text = `${release && release.tag_name || ""} ${release && release.name || ""}`;
+  const match = text.match(/(?:^|[^0-9])v?(\d+)\.(\d+)\.(\d+)(?:[^0-9]|$)/i);
+  return match ? match.slice(1).map(Number).join(".") : null;
+}
+function compareReleaseVersions(a, b) {
+  const left = String(a).split(".").map((n) => Number(n) || 0);
+  const right = String(b).split(".").map((n) => Number(n) || 0);
+  for (let i = 0; i < 3; i++) {
+    const diff = (left[i] || 0) - (right[i] || 0);
+    if (diff) return diff;
+  }
+  return 0;
+}
+function publishUpdate(release) {
+  const version = releaseVersion(release);
+  if (!version || compareReleaseVersions(version, VERSION) <= 0 || version === notifiedUpdateVersion) return;
+  notifiedUpdateVersion = version;
+  let url = UPDATE_RELEASES_URL;
+  try {
+    const candidate = new URL(String(release.html_url || ""));
+    if (candidate.protocol === "https:" && candidate.hostname === "github.com" &&
+        candidate.pathname.startsWith(`/${UPDATE_REPOSITORY}/releases/`)) url = candidate.toString();
+  } catch (_) {}
+  pendingUpdate = { version, url };
+  if (win && !win.isDestroyed() && !win.webContents.isLoading()) send("app:update-available", pendingUpdate);
+  try {
+    if (Notification.isSupported()) {
+      const notice = new Notification({
+        title: "OrbMiner update available",
+        body: `Version ${version} is available. Click to open the GitHub release.`
+      });
+      notice.on("click", () => shell.openExternal(url).catch(() => {}));
+      notice.show();
+    }
+  } catch (_) {}
+}
+async function checkForGitHubUpdate() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(UPDATE_API_URL, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": `OrbMiner/${VERSION}`
+      },
+      signal: controller.signal
+    });
+    if (!response.ok) return;
+    publishUpdate(await response.json());
+  } catch (_) {
+    // Offline, rate-limited, or no published release: retry on the next check.
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+function startUpdateChecks() {
+  if (updateInitialTimeout || updateInterval) return;
+  updateInitialTimeout = setTimeout(() => { checkForGitHubUpdate(); }, 8000);
+  updateInterval = setInterval(() => { checkForGitHubUpdate(); }, UPDATE_CHECK_INTERVAL_MS);
+  if (updateInitialTimeout.unref) updateInitialTimeout.unref();
+  if (updateInterval.unref) updateInterval.unref();
+}
+function stopUpdateChecks() {
+  if (updateInitialTimeout) clearTimeout(updateInitialTimeout);
+  if (updateInterval) clearInterval(updateInterval);
+  updateInitialTimeout = null;
+  updateInterval = null;
 }
 
 // ---------- UI helpers ----------
@@ -817,7 +898,7 @@ async function runFlow({ startup = false } = {}) {
       if (startup) {
         // On Windows login, never kill/relaunch a normal Discord instance:
         // doing so causes the visible close/reopen cycle users asked to avoid.
-        // Disable Discord's own startup entry so OrbSniper can launch it with
+        // Disable Discord's own startup entry so OrbMiner can launch it with
         // the debugging port after this app has initialized.
         say("l_autostart_discord_running", "warn");
         fail(null);
@@ -915,7 +996,6 @@ ipcMain.handle("app:getSettings", () => ({ ...appSettings }));
 ipcMain.handle("app:saveSettings", (_e, patch) => saveSettings(patch));
 ipcMain.handle("app:copy", (_e, text) => { clipboard.writeText(String(text || "")); return true; });
 ipcMain.handle("app:version", () => VERSION);
-ipcMain.handle("app:donateAddress", () => DONATE_ADDRESS);
 ipcMain.handle("app:open", (_e, url) => {
   const u = String(url || "");
   if (!/^https:\/\//i.test(u)) return false;   // https only
@@ -953,6 +1033,9 @@ function createWindow() {
   });
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, "renderer", "index.html"));
+  win.webContents.once("did-finish-load", () => {
+    if (pendingUpdate) send("app:update-available", pendingUpdate);
+  });
   if (process.argv.includes("--autostart") && appSettings.autoStartFarming) {
     win.webContents.once("did-finish-load", () => {
       if (isQuitting || !appSettings.autoStartFarming) return;
@@ -980,10 +1063,12 @@ if (!gotLock) {
     applyStartupSetting();
     syncTray();
     createWindow();
+    startUpdateChecks();
   });
   app.on("activate", () => showMainWindow());
   app.on("before-quit", () => {
     isQuitting = true;
+    stopUpdateChecks();
     if (state.running) stopFlow();
   });
   app.on("window-all-closed", () => {

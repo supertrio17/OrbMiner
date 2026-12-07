@@ -1,206 +1,156 @@
 <div align="center">
 
-<img src="docs/logo.png" alt="OrbSniper" width="820">
+<img src="docs/logo.svg" alt="OrbMiner" width="820">
 
-**English** · [Русский](README.ru.md) · [Website](https://syntaxixr.github.io/OrbSniper/)
+**English** · [Русский](README.ru.md)
 
-## Free Discord Nitro with Orbs — Discord Quest auto-completer
+# OrbMiner
+### Discord Quest and Orbs companion for Windows
 
-### One dark window, one button
+OrbMiner is a community-maintained continuation of the original OrbSniper project. It works with your installed Discord desktop client and provides a queue manager, automatic quest handling, account balance refresh, and update notifications.
 
-It accepts Discord Quests, completes them and claims the rewards inside your own Discord client.
-No token, no game installs, no 500 GB downloads.
+[![License](https://img.shields.io/badge/license-MIT-ffab1a?style=flat-square)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-4493f8?style=flat-square)](#requirements) [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](#)
 
-[![License](https://img.shields.io/badge/license-MIT-ffab1a?style=flat-square)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-4493f8?style=flat-square)](#requirements) [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](#) [![Languages](https://img.shields.io/badge/languages-10-5ecb84?style=flat-square)](#languages) [![Downloads](https://img.shields.io/github/downloads/syntaxixr/OrbSniper/total?style=flat-square&color=98a1ae&label=downloads)](../../releases)
-
-[**Download**](../../releases/latest) · [What are Orbs?](#what-are-orbs) · [What it does](#what-it-does) · [FAQ](#faq)
+[**Download OrbMiner**](https://github.com/supertrio17/OrbMiner/releases/latest) · [Features](#features) · [Settings](#settings) · [FAQ](#faq)
 
 </div>
 
 ---
-
-> [!IMPORTANT]
-> **From Russia you need a VPN.** Discord is blocked there: without a VPN neither the client nor the quest shop will load. Turn the VPN on before you start and keep it on while farming.
 
 ## Screenshots
 
 <table>
 <tr>
 <td width="50%">
-<img src="docs/screenshot-working.png" alt="OrbSniper farming quests">
-<p align="center"><b>Farming</b><br>Live progress ring, quest score and a console that speaks plain English</p>
+<img src="docs/screenshot-working.png" alt="OrbMiner running">
+<p align="center"><b>Running</b><br>Quest progress, account details and activity log</p>
 </td>
 <td width="50%">
-<img src="docs/screenshot-finish.png" alt="All quests finished">
-<p align="center"><b>Finished</b><br>Tells you what's done and what's left to claim by hand</p>
+<img src="docs/screenshot-finish.png" alt="OrbMiner finished">
+<p align="center"><b>Finished</b><br>Summary of completed quests and any manual reward claims</p>
 </td>
 </tr>
 </table>
 
-## What are Orbs?
+## Features
 
-**Orbs are Discord's own currency.** You earn them by completing Quests — those sponsored "play this game for 15 minutes" tasks that show up in your Discord. A typical quest pays around **700 Orbs**, and Nitro subscribers get 250 Orbs a month on top.
-
-What you can spend them on, straight from Discord's shop:
-
-| Reward | Cost |
-|---|---|
-| **Nitro credit, 3 days** | 1,400 Orbs (≈ two quests) |
-| Avatar decorations | varies |
-| Profile effects | varies |
-| Nameplates | varies |
-| Orbs Apprentice badge | 3,500 Orbs spent in the Orbs Exclusives shop |
-
-There are also seven decorations you can **only** get with Orbs — no money buys them.
-
-**The catch:** quests want you to actually install games and sit there for 15–30 minutes each. OrbSniper does that part for you, so the Orbs land in your account while you do something else. Everything stays free — you spend time, not money.
-
-> Orbs can't be used for gifts, partner-branded shop items, a recurring Nitro subscription or Server Boosts.
-
-## What it does
-
-Hit **Start** and the app runs on its own:
-
-- **Checks everything before launching** — is Discord installed, are its settings writable, is the port free, does the network respond. If something's wrong it tells you plainly instead of dying halfway through.
-- **Watches for quests** the whole time the window is open — new ones are picked up every 20 seconds.
-- **Accepts quests** for you, PC platform selected automatically.
-- **Completes them:**
-  - `WATCH_VIDEO` / `WATCH_VIDEO_ON_MOBILE` — spoofs watch progress
-  - `PLAY_ON_DESKTOP` — reports the game as running (nothing gets installed)
-  - `PLAY_ACTIVITY` — sends activity heartbeats
-  - `STREAM_ON_DESKTOP` — spoofs stream metadata (may need a real voice-channel stream)
-- **Claims rewards** automatically unless Discord asks for a captcha.
-- **Skips stuck quests** — by button, or on its own after 3 minutes without progress.
-- **Keeps score:** how many quests are done, how many are left, how many rewards you still need to claim by hand.
-- **Tells you when everything is finished** — and reminds you about rewards Discord wouldn't hand over.
-
-## The console speaks plain English
-
-No raw engine logs. Instead of `Webpack never became ready` you get "Discord didn't finish loading. Restart it and try again." Errors in red, successes in green, warnings in yellow. Filters, copy and clear included.
-
-## Why no token
-
-OrbSniper never asks for your token and never reads it. Instead it relaunches **your own installed Discord** with a debugging port and injects the quest logic into it. Every request is made by Discord itself from your own session — nothing to leak, nothing to paste anywhere.
+- **Quest scanning:** checks Discord for new quests every 20 seconds while the worker is running.
+- **Automatic quest handling:** supports the quest task types implemented in the engine, accepts eligible quests and attempts to claim completed rewards.
+- **Orb-aware queue:** displays Orb rewards, can prioritize higher-paying quests, and can exclude quests without Orb rewards.
+- **Manual queue controls:** include/exclude quests and move them earlier or later in the preferred order.
+- **Active queue cleanup:** completed and claimed quests are removed from the active queue. A reward Discord does not grant automatically is reported for manual collection.
+- **Account refresh:** refreshes the Discord account information and Orb balance on the same 20-second cycle when the Discord client/API provides the data.
+- **Progress display:** current quest, percentage, elapsed time and estimated time remaining.
+- **Diagnostics:** readable logs with filters, copy and clear controls.
+- **Windows startup:** optionally launch OrbMiner when you sign in and start farming automatically.
+- **System tray:** optionally minimize the window to the tray while the worker keeps running.
+- **Themes:** dark and light appearance.
+- **GitHub updates:** checks for a newer published release shortly after startup and every six hours. When one is found, OrbMiner shows an in-app banner and a Windows notification with a link to the release. Updates are not silently downloaded or installed.
 
 ## Requirements
 
-- Windows
-- Discord desktop app, installed and logged in
-- A VPN if you're in Russia
-- To run from source: [Node.js 18+](https://nodejs.org/)
+- Windows 10/11
+- Discord desktop app installed and signed in
+- Node.js 20+ to run from source
 
 ## Install
 
-Grab `OrbSniper.exe` from [releases](../../releases/latest) and run it. No Node.js needed.
-
-The very first launch unpacks the app once (a few seconds, you'll see "Unpacking…"). Every launch after that opens in under a second.
+Download **OrbMiner.exe** from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. Node.js is not required for the packaged build.
 
 ## Run from source
 
 ```bash
-git clone https://github.com/syntaxixr/OrbSniper.git
-cd OrbSniper
+git clone https://github.com/supertrio17/OrbMiner.git
+cd OrbMiner
 npm install
 npm start
 ```
 
-Run the checks (no Discord, no network needed):
+Run the automated checks:
 
 ```bash
 npm test
 ```
 
-
-## Build the exe
+Build the Windows packages:
 
 ```bash
 npm run dist
 ```
 
-or just run `build.bat`. You get:
-
-- `dist\OrbSniper.exe` — single portable file, fine for a USB stick. On first launch it unpacks itself once into `%LOCALAPPDATA%\OrbSniper\runtime` (~6 s); after that it starts in about a third of a second. A new build gets its own folder and the old one is cleaned up.
-- `dist\win-unpacked\` — the unpacked build. Copy the folder anywhere and make a shortcut to `OrbSniper.exe`.
-
-`npm run dist` goes through `scripts/dist.js`, which swaps electron-builder's stock portable launcher for `build/portable.nsi`. The stock one unpacked the whole app into a temp folder on every single launch, which is where the old 8-second start came from. `scripts/after-pack.js` then drops parts of Electron the app never uses (WebGPU and Vulkan libraries, built-in sounds), which keeps the exe under 80 MB.
+The portable output is `dist\\OrbMiner.exe`; the unpacked build is in `dist\\win-unpacked\\`.
 
 ## Controls
 
-| Button | What it does |
+| Control | Action |
 |---|---|
-| **Start** | Runs the checks, relaunches Discord if needed, injects the logic, starts farming |
-| **Stop** | Ends everything immediately. Discord stays open |
-| **Skip** | Drops the current quest and moves to the next one |
-| **Fix and restart** | Appears when something breaks. Force-closes every Discord process, frees the debug port and starts over |
-| **?** | Instructions, FAQ and warnings |
+| **Start** | Runs pre-flight checks, connects to Discord and starts the quest worker |
+| **Stop** | Stops the worker without closing Discord |
+| **Skip** | Moves past the current quest |
+| **Fix and restart** | Attempts to repair the Discord connection and restart the worker |
+| **Quest queue** | Configure which quests are eligible and their order |
+| **Settings** | Configure startup, auto-farming, tray mode and appearance |
+| **Download update** | Opens the GitHub release page when an update is available |
 
-When **Minimize to system tray** is enabled, the window's minimize and close buttons hide OrbSniper in the Windows tray and the worker keeps running. Choose **Quit** from the tray menu to stop the worker and exit. With tray mode disabled, closing the app exits normally.
+## Settings
 
-## Quest manager and settings
+### Quest queue
 
-Open **Quest queue** to see available quests, their game/task type, duration, current status and Orb reward. Uncheck quests you do not want OrbSniper to process, use the arrows to arrange the queue, enable **Only accept quests that pay Orbs**, or let the app prioritize higher Orb rewards. Manual queue order takes priority over automatic reward sorting. Queue changes apply after the current quest finishes; a reward that has already been claimed cannot be undone.
+Open **Quest queue** to see active quests, their game/task type, duration, status and Orb reward.
 
-Open **Settings** to choose the light or dark appearance, launch OrbSniper when Windows starts, and minimize it to the system tray. Enable **Start farming automatically** as well to begin the worker at sign-in. For OrbSniper to launch Discord first with the debugging port, disable Discord's own entry under **Task Manager → Startup apps**. If Discord is already running without a debugging port, auto-start leaves it untouched and shows a warning rather than closing and reopening it. These preferences and the quest queue are saved locally on your PC.
+- **Only accept quests that pay Orbs:** excludes quests without an Orb reward.
+- **Prioritize higher Orb rewards:** sorts quests by reward unless a manual queue position overrides it.
+- **Include/exclude:** use the checkbox beside a quest to keep it out of the worker queue.
+- **Move earlier/later:** use the arrows to adjust the manual queue order.
+- Completed and claimed quests are removed from this active list automatically. Completed rewards that still need attention are shown in the run summary/log.
 
-While a quest is active, the elapsed timer updates every second and the app estimates time remaining from recent progress. The main screen also shows the Discord account name and Orb balance when the running Discord client exposes that information; the balance may be unavailable on some client builds.
+### General settings
 
-## Languages
+- **Run when Windows starts:** starts OrbMiner when you sign in.
+- **Start farming automatically:** starts the worker after Windows sign-in. This setting also enables Windows startup.
+- **Minimize to the system tray:** hides the window instead of exiting; use **Quit** in the tray menu to stop and close the app.
+- **Appearance:** choose dark or light theme.
 
-English, Русский, 中文, Español, Português, Deutsch, Français, Polski, Türkçe, Українська.
+To let OrbMiner start Discord with the debugging port before Discord starts itself, disable Discord's own entry under **Task Manager → Startup apps**. If Discord is already running without a debugging port, OrbMiner leaves it untouched rather than force-closing it.
 
-The language is picked from your system on first launch, then your choice is remembered.
+### Account balance and update checks
+
+While the worker is running, account information and the Orb balance are refreshed every 20 seconds where supported by the installed Discord client. The updater checks the GitHub Releases API once shortly after launch and then every six hours. It only notifies and opens the release link; it does not install updates silently.
 
 ## FAQ
 
-**A quest is stuck at 0% — why?**
-Discord validates stream quests on its side: they need a real stream in a voice channel. After 3 minutes without progress the quest is skipped automatically.
+**Why does the Orb balance sometimes show a dash?**
 
-**Is my token safe?**
-Your token is never read, stored or sent anywhere. Every request comes from inside your own Discord client.
+Some Discord client builds do not expose the balance store/API response consistently. OrbMiner retries on the next refresh cycle.
 
-**Do I have to accept quests manually?**
-No. If Discord throws a captcha at acceptance or when claiming, the app says so — handle that one by hand, the rest keep farming.
+**Why does a completed quest disappear from the queue?**
 
-**Do Vencord / BetterDiscord conflict?**
-No, they work fine alongside it.
+The queue is an active-work list. Completed and claimed quests are removed to keep it focused on tasks that remain to be processed. A failed reward claim is still reported in the activity log/summary.
 
-**Nothing starts, red error about the network.**
-Discord is unreachable. Turn on a VPN and try again.
+**Why can a quest remain stuck?**
 
-**It worked for my friend but not for me.**
-This was the main thing this release set out to fix. Six separate causes turned out to be invisible on the developer's machine and common on everyone else's: a leftover `app-*` folder made the app launch an outdated Discord build, only the stable branch was looked for, port `9222` being taken by another Electron app was treated as fatal, the engine relied on minified names that differ between Discord builds, `AppData` was read from a hardcoded path that a redirected profile breaks, and the "run as administrator" hint never appeared on a non-English Windows. All six are handled now — the app auto-selects a free port, finds PTB and Canary, picks the newest build and locates Discord's internals by shape rather than by name.
+Discord may validate certain quest types on its own servers or require activity that the client cannot simulate. Review the log and any manual-claim notices.
 
-If it still fails, press **Fix and restart** and send the console log (the **Copy** button grabs all of it).
+**Does OrbMiner silently update itself?**
 
-**I use Discord PTB or Canary.**
-Supported, along with a Discord installed somewhere unusual — if it is already running, its real path is used.
+No. It checks GitHub Releases, notifies you when a newer version is available and opens the release page. You choose whether to download and install the new release.
 
-## Author
+**Does OrbMiner need my Discord token?**
 
-<div align="center">
+OrbMiner does not ask you to copy or paste a token. It connects to your installed Discord client through a local debugging port. See [SECURITY.md](SECURITY.md) for important information about the risk of leaving that port open.
 
-### Made by **synaps_ss**
+## Credits and maintenance
 
-[![Telegram](https://img.shields.io/badge/Telegram-@synaps__ss-229ED9?logo=telegram&logoColor=white)](https://t.me/synaps_ss)
-[![GitHub](https://img.shields.io/badge/GitHub-syntaxixr-181717?logo=github&logoColor=white)](https://github.com/syntaxixr)
+OrbMiner is maintained by **[supertrio17](https://github.com/supertrio17)**.
 
+This is an independent, community-maintained continuation inspired by the original **OrbSniper** project created by **[synaps_ss](https://github.com/syntaxixr)**. The original project provided the foundation and inspiration for this fork; its author is credited here and in the app. OrbMiner is not an official release by the original author.
 
-Questions, bugs, ideas: [@synaps_ss](https://t.me/synaps_ss) on Telegram
+## Licence and disclaimer
 
-</div>
+Free and open source under the [MIT licence](LICENSE). Preserve the original licence and copyright notices when redistributing.
 
-## Terms of use
-
-Free and open source under [MIT](LICENSE). Use it, study it, change it for yourself — all allowed. But one human request:
-
-## Disclaimer
-
-OrbSniper is not affiliated with or endorsed by Discord Inc. Automating quests breaks Discord's rules — by using this project you accept every risk yourself. The author is not responsible for account suspensions, lost progress or any other consequence. Built for educational purposes.
+OrbMiner is not affiliated with or endorsed by Discord Inc. Automated quest activity may violate Discord's terms or policies and may put your account at risk. Use the software at your own discretion.
 
 ---
 
-<div align="center">
-
-**MIT** · © 2026 synaps_ss · [Русская версия](README.ru.md)
-
-</div>
+**MIT** · Maintained by supertrio17 · Inspired by synaps_ss · [Русская версия](README.ru.md)

@@ -1,8 +1,8 @@
-# OrbSniper portable launcher.
+# OrbMiner portable launcher.
 #
 # Replaces electron-builder's stock portable.nsi (see scripts/dist.js). The
 # stock one unpacks the whole app into %TEMP% on EVERY launch and deletes it
-# on exit, which is why OrbSniper.exe used to take ~8 seconds to open. This
+# on exit, which is why OrbMiner.exe used to take ~8 seconds to open. This
 # one unpacks once into a per-build cache folder and afterwards just starts
 # the app from there.
 #
@@ -69,7 +69,7 @@ Function .onInit
 
   # A double-click while the first unpack is still running must not start a
   # second unpack into the same folder. The first one launches the app.
-  System::Call 'kernel32::CreateMutex(p 0, i 1, t "OrbSniperPortableUnpack") p .r1 ?e'
+  System::Call 'kernel32::CreateMutex(p 0, i 1, t "OrbMinerPortableUnpack") p .r1 ?e'
   Pop $R0
   ${If} $R0 == 183
     Quit
