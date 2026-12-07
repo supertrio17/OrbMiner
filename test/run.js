@@ -316,8 +316,8 @@ async function runEngine(opts) {
     const normalizeContext = {};
     vm.createContext(normalizeContext);
     vm.runInContext(
-      grabFunction(main, "cleanIdList") + "\\n" +
-      grabFunction(main, "normalizeSettings") + "\\n" +
+      grabFunction(main, "cleanIdList") + "\n" +
+      grabFunction(main, "normalizeSettings") + "\n" +
       "this.normalizeSettings = normalizeSettings;",
       normalizeContext
     );
@@ -334,7 +334,7 @@ async function runEngine(opts) {
       document: { documentElement: { dataset: {} } }
     };
     vm.createContext(themeContext);
-    vm.runInContext(grabFunction(app, "applyTheme") + "\\napplyTheme();", themeContext);
+    vm.runInContext(grabFunction(app, "applyTheme") + "\napplyTheme();", themeContext);
     assert(themeContext.document.documentElement.dataset.theme === "light",
       "System mode did not resolve to Light when the OS prefers light");
     themeContext.systemDarkQuery.matches = true;
@@ -353,10 +353,10 @@ async function runEngine(opts) {
     const en = read("docs/index.html");
     const ru = read("docs/ru/index.html");
     assert(!en.includes("softwareVersion") && !en.includes("Current release:") &&
-      !/VERSION\\s+1\\.8\\.\\d/.test(en) && !en.includes("preview-version"),
+      !/VERSION\s+1\.8\.\d/.test(en) && !en.includes("preview-version"),
       "the English website still contains a manually maintained version");
     assert(!ru.includes("Текущая версия:") &&
-      !/ВЕРСИЯ\\s+1\\.8\\.\\d/.test(ru) && !ru.includes("preview-version"),
+      !/ВЕРСИЯ\s+1\.8\.\d/.test(ru) && !ru.includes("preview-version"),
       "the Russian website still contains a manually maintained version");
   });
 
