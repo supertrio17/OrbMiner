@@ -7,7 +7,7 @@
 # OrbMiner
 ### Discord Quest and Orbs companion for Windows
 
-OrbMiner is a community-maintained continuation of the original OrbSniper project. It works with your installed Discord desktop client and provides a queue manager, automatic quest handling, account balance refresh, and update notifications.
+OrbMiner is an independent Windows companion inspired by the original OrbSniper project. It works with your installed Discord desktop client and provides a queue manager, automatic quest handling, account balance refresh, and update notifications.
 
 [![License](https://img.shields.io/badge/license-MIT-ffab1a?style=flat-square)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-4493f8?style=flat-square)](#requirements) [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](#)
 
@@ -145,11 +145,11 @@ No. It only checks automatically. You choose when to start the update; OrbMiner 
 
 OrbMiner does not ask you to copy or paste a token. It connects to your installed Discord client through a local debugging port. See [SECURITY.md](SECURITY.md) for important information about the risk of leaving that port open.
 
-## Credits and maintenance
+## Credits
 
-OrbMiner is maintained by **[supertrio17](https://github.com/supertrio17)**.
+**OrbMiner - [supertrio17](https://github.com/supertrio17)**.
 
-This is an independent, community-maintained continuation inspired by the original **OrbSniper** project created by **[synaps_ss](https://github.com/syntaxixr)**. The original project provided the foundation and inspiration for this fork; its author is credited here and in the app. OrbMiner is not an official release by the original author.
+This is an independent, community-maintained continuation inspired by the original **OrbSniper** project created by **[synaps_ss](https://github.com/syntaxixr)**. The original project provided the foundation and inspiration for this independent continuation; its author is credited here and in the website's **How it works** section. OrbMiner is not an official release by the original author.
 
 ## Licence and disclaimer
 
@@ -159,4 +159,4 @@ OrbMiner is not affiliated with or endorsed by Discord Inc. Automated quest acti
 
 ---
 
-**MIT** · Maintained by supertrio17 · Inspired by synaps_ss · [Русская версия](README.ru.md)
+**MIT** · OrbMiner - supertrio17 · Inspired by synaps_ss · [Русская версия](README.ru.md)
