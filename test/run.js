@@ -528,6 +528,39 @@ async function runEngine(opts) {
     assert(main.includes("Installer exit code:"), "installer exit code is not recorded");
     assert(main.includes("Timed out waiting for OrbMiner to exit."), "helper has no process-exit timeout");
   });
+  await check("updater records diagnostics before checksum verification and prefers GitHub asset digest", () => {
+    const main = read("main.js");
+    assert(main.includes('UPDATE_DIAGNOSTICS_FILE = "update-process.log"'),
+      "updater has no persistent log covering download and checksum stages");
+    assert(main.includes('updateDiagnostic("Download attempt started"'),
+      "updater does not write a log before starting the download");
+    assert(main.includes('updateDiagnostic("Installer response received"'),
+      "updater does not log the installer HTTP response");
+    assert(main.includes('updateDiagnostic("Installer verification failed"'),
+      "updater does not log checksum-stage failures");
+    assert(main.includes("releaseAssetSha256(installer)") && main.includes("releaseAssetSha256"),
+      "updater does not use the SHA-256 digest from GitHub release metadata");
+    assert(main.includes("checksumTextSha256") && main.includes("checksumUrl"),
+      "updater has no checksum-sidecar fallback");
+
+    const digestContext = {};
+    vm.createContext(digestContext);
+    vm.runInContext(
+      grabFunction(main, "releaseAssetSha256") + "\n" +
+      grabFunction(main, "checksumTextSha256") + "\n" +
+      "this.releaseAssetSha256 = releaseAssetSha256; this.checksumTextSha256 = checksumTextSha256;",
+      digestContext
+    );
+    const digest = "a".repeat(64);
+    assert(digestContext.releaseAssetSha256({ digest: "sha256:" + digest }) === digest,
+      "GitHub SHA-256 asset digest was not parsed");
+    assert(digestContext.releaseAssetSha256({ digest: "sha512:" + digest }) === null,
+      "non-SHA256 GitHub digest was accepted");
+    assert(digestContext.checksumTextSha256(digest + "  OrbMiner.exe") === digest,
+      "checksum sidecar format was not parsed");
+    assert(digestContext.checksumTextSha256("not a checksum") === null,
+      "invalid checksum sidecar was accepted");
+  });
   await check("update installer is downloaded, SHA-256 verified, and installed after exit", () => {
     const main = read("main.js");
     const flow = read(".github/workflows/release.yml");
