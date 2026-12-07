@@ -11,7 +11,7 @@ OrbMiner is a community-maintained continuation of the original OrbSniper projec
 
 [![License](https://img.shields.io/badge/license-MIT-ffab1a?style=flat-square)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-4493f8?style=flat-square)](#requirements) [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](#)
 
-[**Download OrbMiner**](https://github.com/supertrio17/OrbSniper/releases/latest) · [Features](#features) · [Settings](#settings) · [FAQ](#faq)
+[**Download OrbMiner**](https://github.com/supertrio17/OrbMiner/releases/latest) · [Features](#features) · [Settings](#settings) · [FAQ](#faq)
 
 </div>
 
@@ -55,7 +55,7 @@ OrbMiner is a community-maintained continuation of the original OrbSniper projec
 
 ## Install
 
-Download **OrbMiner-Setup-1.8.0.exe** from [GitHub Releases](https://github.com/supertrio17/OrbSniper/releases/latest) and run it. It installs OrbMiner per-user in one fixed folder under `%LOCALAPPDATA%\\Programs\\OrbMiner`; no administrator account or Node.js is required.
+Download **OrbMiner-Setup-1.8.0.exe** from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. It installs OrbMiner per-user in one fixed folder under `%LOCALAPPDATA%\\Programs\\OrbMiner`; no administrator account or Node.js is required.
 
 ### Moving from an older portable copy
 
@@ -64,8 +64,8 @@ Run the new **OrbMiner-Setup** installer once. It migrates settings from the old
 ## Run from source
 
 ```bash
-git clone https://github.com/supertrio17/OrbSniper.git
-cd OrbSniper
+git clone https://github.com/supertrio17/OrbMiner.git
+cd OrbMiner
 npm install
 npm start
 ```
