@@ -40,7 +40,7 @@ OrbMiner — независимое продолжение оригинальн�
 
 ## Установка
 
-Скачай **OrbMiner-Setup-1.8.0.exe** из [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) и запусти. Он устанавливает OrbMiner для текущего пользователя в одну постоянную папку `%LOCALAPPDATA%\\Programs\\OrbMiner`; права администратора и Node.js не нужны.
+Скачай **OrbMiner-Setup-1.8.1.exe** из [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) и запусти. Он устанавливает OrbMiner для текущего пользователя в одну постоянную папку `%LOCALAPPDATA%\\Programs\\OrbMiner`; права администратора и Node.js не нужны.
 
 ### Переход со старой портативной версии
 
@@ -67,7 +67,7 @@ npm test
 npm run dist
 ```
 
-Установщик появится как `dist\\OrbMiner-Setup-1.8.0.exe`. Для тестовой распакованной сборки есть `npm run dist:dir`.
+Установщик появится как `dist\\OrbMiner-Setup-1.8.1.exe`. Для тестовой распакованной сборки есть `npm run dist:dir`.
 
 ## Управление
 
