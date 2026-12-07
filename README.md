@@ -57,7 +57,7 @@ OrbMiner is a community-maintained continuation of the original OrbSniper projec
 
 ## Install
 
-Download **OrbMiner-Setup-1.8.0.exe** from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. It installs OrbMiner per-user in one fixed folder under `%LOCALAPPDATA%\\Programs\\OrbMiner`; no administrator account or Node.js is required.
+Download **OrbMiner-Setup-1.8.1.exe** from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. It installs OrbMiner per-user in one fixed folder under `%LOCALAPPDATA%\\Programs\\OrbMiner`; no administrator account or Node.js is required.
 
 ### Moving from an older portable copy
 
@@ -84,7 +84,7 @@ Build the Windows packages:
 npm run dist
 ```
 
-The installer is `dist\\OrbMiner-Setup-1.8.0.exe`. A development-only unpacked build can be produced with `npm run dist:dir`.
+The installer is `dist\\OrbMiner-Setup-1.8.1.exe`. A development-only unpacked build can be produced with `npm run dist:dir`.
 
 ## Controls
 
