@@ -149,7 +149,7 @@ OrbMiner does not ask you to copy or paste a token. It connects to your installe
 
 **OrbMiner - [supertrio17](https://github.com/supertrio17)**.
 
-This is an independent, community-maintained continuation inspired by the original **OrbSniper** project created by **[synaps_ss](https://github.com/syntaxixr)**. The original project provided the foundation and inspiration for this independent continuation; its author is credited here and in the website's **How it works** section. OrbMiner is not an official release by the original author.
+This is an independent continuation inspired by the original **OrbSniper** project created by **[synaps_ss](https://github.com/syntaxixr)**. The original project provided the foundation and inspiration for this independent continuation; its author is credited here and in the website's **How it works** section. OrbMiner is not an official release by the original author.
 
 ## Licence and disclaimer
 
