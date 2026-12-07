@@ -516,6 +516,9 @@ async function runEngine(opts) {
     assert(main.includes('const log = path.join(path.dirname(installerPath), "install-update.log")'),
       "updater does not create a persistent installer log");
     assert(main.includes('child.once("spawn"'), "app does not wait for Windows to spawn the helper");
+    assert(main.includes('helperLog.includes("Updater helper started.")'), "app does not wait for the PowerShell script to confirm it actually started");
+    assert(main.includes("install-update-launch.log"), "updater launch attempts are not independently logged");
+    assert(main.includes("did not write its startup confirmation within 15 seconds"), "updater has no startup-handshake timeout");
     assert(main.includes('child.once("error"'), "helper startup failures are not surfaced");
     assert(main.includes('fs.writeFileSync(helper, "\\uFEFF" + script, "utf8")'),
       "PowerShell helper is not written with a UTF-8 BOM for non-ASCII Windows profile paths");
