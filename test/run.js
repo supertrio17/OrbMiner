@@ -298,10 +298,68 @@ async function runEngine(opts) {
     assert(preload.includes("installUpdate") && preload.includes("onUpdateStatus"), "installer update IPC is missing");
     assert(app.includes("onUpdateAvailable") && app.includes("installUpdate"), "renderer does not handle in-place installer updates");
     assert(html.includes('id="update-banner"') && html.includes('id="btn-update"'), "no update banner or installer button");
-    assert(html.includes("OrbMiner - supertrio17") && !html.includes("synaps_ss") && !html.includes("lnk-original"), "app footer should use OrbMiner branding without an original-author link");
+    assert(html.includes('<span class="ft-author">supertrio17</span>') && !html.includes("OrbMiner - supertrio17") && !html.includes("synaps_ss") && !html.includes("lnk-original"), "app footer should show only the author name without an original-author link");
     assert(!app.includes("synaps_ss") && !app.includes("ORIGINAL_GITHUB_URL"), "original-author attribution should stay out of the app renderer");
     assert(!html.includes("Telegram") && !html.includes("modal-donate"), "Telegram/donation UI is still present");
   });
+  await check("System theme is the default, migrates old defaults, and preserves explicit choices", () => {
+    const main = read("main.js");
+    const app = read("renderer/app.js");
+    const html = read("renderer/index.html");
+    assert(main.includes('theme: "system"') && app.includes('theme: "system"'),
+      "System is not the default theme");
+    assert(main.includes("nativeTheme.shouldUseDarkColors"),
+      "the native window background does not follow the OS theme");
+    assert(html.includes('<option value="system">System</option>'),
+      "the Appearance selector has no System option");
+
+    const normalizeContext = {};
+    vm.createContext(normalizeContext);
+    vm.runInContext(
+      grabFunction(main, "cleanIdList") + "\\n" +
+      grabFunction(main, "normalizeSettings") + "\\n" +
+      "this.normalizeSettings = normalizeSettings;",
+      normalizeContext
+    );
+    assert(normalizeContext.normalizeSettings({ theme: "dark" }).theme === "system",
+      "legacy implicit Dark setting was not migrated to System");
+    assert(normalizeContext.normalizeSettings({ theme: "light" }).theme === "light",
+      "an existing Light preference was not preserved");
+    assert(normalizeContext.normalizeSettings({ theme: "dark", themePreferenceVersion: 1 }).theme === "dark",
+      "an explicit Dark preference was not preserved after migration");
+
+    const themeContext = {
+      appSettings: { theme: "system" },
+      systemDarkQuery: { matches: false },
+      document: { documentElement: { dataset: {} } }
+    };
+    vm.createContext(themeContext);
+    vm.runInContext(grabFunction(app, "applyTheme") + "\\napplyTheme();", themeContext);
+    assert(themeContext.document.documentElement.dataset.theme === "light",
+      "System mode did not resolve to Light when the OS prefers light");
+    themeContext.systemDarkQuery.matches = true;
+    vm.runInContext("applyTheme();", themeContext);
+    assert(themeContext.document.documentElement.dataset.theme === "dark",
+      "System mode did not resolve to Dark when the OS prefers dark");
+    themeContext.appSettings.theme = "light";
+    vm.runInContext("applyTheme();", themeContext);
+    assert(themeContext.document.documentElement.dataset.theme === "light",
+      "the explicit Light choice did not override the OS theme");
+    assert(app.includes('systemDarkQuery.addEventListener("change"'),
+      "the app does not react to system theme changes while running");
+  });
+
+  await check("website does not hardcode a release version", () => {
+    const en = read("docs/index.html");
+    const ru = read("docs/ru/index.html");
+    assert(!en.includes("softwareVersion") && !en.includes("Current release:") &&
+      !/VERSION\\s+1\\.8\\.\\d/.test(en) && !en.includes("preview-version"),
+      "the English website still contains a manually maintained version");
+    assert(!ru.includes("Текущая версия:") &&
+      !/ВЕРСИЯ\\s+1\\.8\\.\\d/.test(ru) && !ru.includes("preview-version"),
+      "the Russian website still contains a manually maintained version");
+  });
+
   await check("account Orbs and active quest queue refresh every scan", () => {
     const quest = read("quest.js");
     const app = read("renderer/app.js");
