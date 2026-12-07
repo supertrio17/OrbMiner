@@ -621,7 +621,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!status || !status.stage) return;
     const button = $("btn-update");
     if (status.stage === "downloading") button.textContent = "Downloading update…";
-    else if (status.stage === "verifying") button.textContent = "Verifying checksum…";
+    else if (status.stage === "verifying") button.textContent = "Verifying installer integrity…";
     else if (status.stage === "installing") button.textContent = "Installing and restarting…";
     else if (status.stage === "error") {
       button.disabled = false;
