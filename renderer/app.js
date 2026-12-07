@@ -14,9 +14,12 @@ let claimed = 0;
 let stickToBottom = true;
 let tally = { total: 0, done: 0, left: 0, manual: 0 };
 let appSettings = {
-  launchAtLogin: false, autoStartFarming: false, minimizeToTray: false, theme: "dark",
+  launchAtLogin: false, autoStartFarming: false, minimizeToTray: false, theme: "system",
   prioritizeOrbs: true, orbOnly: false, excludedQuestIds: [], questOrder: []
 };
+const systemDarkQuery = typeof window.matchMedia === "function"
+  ? window.matchMedia("(prefers-color-scheme: dark)")
+  : null;
 let questItems = [];
 let currentProgress = null;
 let currentProgressAt = 0;
@@ -338,14 +341,19 @@ const orbCount = (q) => Math.max(0, Number(q && q.orbs) || 0);
 const premiumOrbCount = (q) => Math.max(0, Number(q && q.premiumOrbs) || 0);
 
 function applyTheme() {
-  document.documentElement.dataset.theme = appSettings.theme === "light" ? "light" : "dark";
+  const preference = ["system", "light", "dark"].includes(appSettings.theme)
+    ? appSettings.theme : "system";
+  const resolved = preference === "system"
+    ? (systemDarkQuery ? (systemDarkQuery.matches ? "dark" : "light") : "dark")
+    : preference;
+  document.documentElement.dataset.theme = resolved;
 }
 function syncSettingsControls() {
   $("setting-startup").checked = !!appSettings.launchAtLogin;
   $("setting-auto-farm").checked = !!appSettings.autoStartFarming;
   $("setting-auto-farm").disabled = !appSettings.launchAtLogin;
   $("setting-tray").checked = !!appSettings.minimizeToTray;
-  $("setting-theme").value = appSettings.theme === "light" ? "light" : "dark";
+  $("setting-theme").value = ["system", "light", "dark"].includes(appSettings.theme) ? appSettings.theme : "system";
   $("setting-orb-only").checked = !!appSettings.orbOnly;
   $("setting-prioritize").checked = appSettings.prioritizeOrbs !== false;
 }
@@ -570,6 +578,16 @@ document.addEventListener("DOMContentLoaded", () => {
   applyLang();
   setIdle();
   applyTheme();
+  if (systemDarkQuery) {
+    const onSystemThemeChange = () => {
+      if (appSettings.theme === "system") applyTheme();
+    };
+    if (typeof systemDarkQuery.addEventListener === "function") {
+      systemDarkQuery.addEventListener("change", onSystemThemeChange);
+    } else if (typeof systemDarkQuery.addListener === "function") {
+      systemDarkQuery.addListener(onSystemThemeChange);
+    }
+  }
   window.sniper.getSettings().then((saved) => {
     if (saved) appSettings = Object.assign({}, appSettings, saved);
     applyTheme();

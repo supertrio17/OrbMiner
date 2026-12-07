@@ -1,10 +1,10 @@
 /*!
- * OrbMiner v1.8.1 - Discord Quest and Orbs companion
+ * OrbMiner v1.8.3 - Discord Quest and Orbs companion
  * Copyright (c) 2026 OrbMiner - supertrio17
  * Licensed under MIT.
  */
 
-const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, Notification } = require("electron");
+const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, Notification, nativeTheme } = require("electron");
 
 const { execFileSync, spawn } = require("child_process");
 const { Readable } = require("stream");
@@ -23,7 +23,7 @@ const STABLE_USER_DATA = path.join(app.getPath("appData"), "OrbMiner");
 app.setPath("userData", STABLE_USER_DATA);
 if (process.platform === "win32") app.setAppUserModelId("com.supertrio17.orbminer");
 
-const VERSION = "1.8.2";
+const VERSION = "1.8.3";
 const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
 const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
 const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
@@ -60,7 +60,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   launchAtLogin: false,
   autoStartFarming: false,
   minimizeToTray: false,
-  theme: "dark",
+  theme: "system",
+  themePreferenceVersion: 1,
   prioritizeOrbs: true,
   orbOnly: false,
   excludedQuestIds: [],
@@ -96,11 +97,17 @@ function cleanIdList(value) {
 }
 function normalizeSettings(value) {
   const v = value && typeof value === "object" ? value : {};
+  // The previous default was Dark. Treat that legacy implicit value as System
+  // once, while preserving an explicit preference after this migration.
+  const theme = v.themePreferenceVersion === 1
+    ? (["system", "light", "dark"].includes(v.theme) ? v.theme : "system")
+    : (v.theme === "light" ? "light" : "system");
   return {
     autoStartFarming: v.autoStartFarming === true,
     launchAtLogin: v.launchAtLogin === true || v.autoStartFarming === true,
     minimizeToTray: v.minimizeToTray === true,
-    theme: v.theme === "light" ? "light" : "dark",
+    theme,
+    themePreferenceVersion: 1,
     prioritizeOrbs: v.prioritizeOrbs !== false,
     orbOnly: v.orbOnly === true,
     excludedQuestIds: cleanIdList(v.excludedQuestIds),
@@ -1213,6 +1220,8 @@ ipcMain.handle("win:close", () => {
 
 // ---------- window ----------
 function createWindow() {
+  const useDarkBackground = appSettings.theme === "dark" ||
+    (appSettings.theme === "system" && nativeTheme.shouldUseDarkColors);
   win = new BrowserWindow({
     width: 780,
     height: 740,
@@ -1223,7 +1232,7 @@ function createWindow() {
     // Shown straight away instead of on ready-to-show: the window is up a
     // good part of a second sooner, and painting it in the page's own
     // background colour means there is no white flash before the UI arrives.
-    backgroundColor: appSettings.theme === "light" ? "#f3f5f8" : "#06070a",
+    backgroundColor: useDarkBackground ? "#06070a" : "#f3f5f8",
     icon: path.join(__dirname, "icon.ico"),
     show: !(process.argv.includes("--hidden") && appSettings.minimizeToTray),
     webPreferences: {
