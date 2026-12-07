@@ -1,11 +1,9 @@
 /*!
  * OrbMiner - renderer
- * Original project by synaps_ss; OrbMiner maintained by supertrio17
  */
 
 const GITHUB_URL = "https://github.com/supertrio17/OrbMiner";
 const WEBSITE_URL = "https://supertrio17.github.io/OrbMiner/";
-const ORIGINAL_GITHUB_URL = "https://github.com/syntaxixr";
 
 const $ = (id) => document.getElementById(id);
 const LOG_LIMIT = 400;
@@ -710,11 +708,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const openGh = () => window.sniper.openExternal(GITHUB_URL);
   const openWebsite = () => window.sniper.openExternal(WEBSITE_URL);
-  const openOriginal = () => window.sniper.openExternal(ORIGINAL_GITHUB_URL);
   $("lnk-gh").addEventListener("click", openGh);
   $("lnk-site").addEventListener("click", openWebsite);
-  $("lnk-original").addEventListener("click", openOriginal);
-  $("lnk-original-help").addEventListener("click", openOriginal);
 
   $("btn-help").addEventListener("click", () => showModal("modal-help"));
   $("btn-settings").addEventListener("click", () => showModal("modal-settings"));

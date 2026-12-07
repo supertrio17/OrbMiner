@@ -72,7 +72,7 @@
   <ellipse cx="114" cy="108" rx="17" ry="10" fill="#ffffff" opacity=".6" transform="rotate(-32 114 108)"/>
 </svg>
   <g transform="translate(486 0)">
-    <text x="0" y="250" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="104" font-weight="700" letter-spacing="-3" fill="#f3f5f8">Orb<tspan fill="url(#amber)">Sniper</tspan></text>
+    <text x="0" y="250" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="104" font-weight="700" letter-spacing="-3" fill="#f3f5f8">Orb<tspan fill="url(#amber)">Miner</tspan></text>
     <text x="5" y="306" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="32" font-weight="600" fill="#e6ebf2">Discord Quest & Orbs companion</text>
     <text x="5" y="350" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="23" font-weight="400" fill="#a3acb9">Quest queue · 20-second refresh · GitHub updates</text>
     <g transform="translate(5 390)">
@@ -81,6 +81,6 @@
       <rect x="328" width="164" height="42" rx="10" fill="#12151b" stroke="#262b34" stroke-width="1.5"/><text x="410.0" y="27.1" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="600" fill="#a3acb9">open source</text>
       <rect x="504" width="104" height="42" rx="10" fill="#2a1f08" stroke="#5c4413" stroke-width="1.5"/><text x="556.0" y="27.1" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffab1a">free</text>
     </g>
-    <text x="5" y="492" font-family="Cascadia Mono, Consolas, monospace" font-size="20" fill="#5a6270">github.com/supertrio17/OrbSniper</text>
+    <text x="5" y="492" font-family="Cascadia Mono, Consolas, monospace" font-size="20" fill="#5a6270">github.com/supertrio17/OrbMiner</text>
   </g>
 </svg>

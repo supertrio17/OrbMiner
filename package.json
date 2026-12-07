@@ -1,7 +1,7 @@
 {
   "name": "orbminer",
   "version": "1.8.1",
-  "description": "OrbMiner is a Discord Orbs and Quest companion maintained by supertrio17.",
+  "description": "OrbMiner - Discord Quest and Orbs companion for Windows. Project: supertrio17.",
   "keywords": [
     "discord",
     "quests",
@@ -73,7 +73,7 @@
     ],
     "compression": "maximum",
     "afterPack": "scripts/after-pack.js",
-    "copyright": "Copyright © 2026 supertrio17",
+    "copyright": "Copyright © 2026 OrbMiner - supertrio17",
     "nsis": {
       "oneClick": true,
       "perMachine": false,

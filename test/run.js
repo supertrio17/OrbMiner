@@ -265,10 +265,10 @@ async function runEngine(opts) {
     const pkg = JSON.parse(read("package.json"));
     const lock = JSON.parse(read("package-lock.json"));
     const main = read("main.js");
-    assert(pkg.version === "1.8.0", "package.json version is not 1.8.0");
+    assert(/^\d+\.\d+\.\d+$/.test(pkg.version), "package.json version is not a valid semver version");
     assert(lock.version === pkg.version && lock.packages[""].version === pkg.version,
       "package-lock.json version does not match package.json");
-    assert(main.includes('const VERSION = "1.8.0";'), "Electron UI version is not 1.8.0");
+    assert(main.includes(`const VERSION = "${pkg.version}";`), "Electron UI version does not match package.json");
     assert(main.includes('args.push("--autostart")'), "Windows login args do not enable farming startup");
     assert(main.includes('app.setLoginItemSettings({ openAtLogin: true, name: "OrbMiner"'),
       "startup does not use one named OrbMiner registry entry");
@@ -286,7 +286,7 @@ async function runEngine(opts) {
     const preload = read("preload.js");
     const app = read("renderer/app.js");
     const html = read("renderer/index.html");
-    assert(main.includes('UPDATE_REPOSITORY = "supertrio17/OrbSniper"'), "updater must use the current repository slug until it is renamed");
+    assert(main.includes('UPDATE_REPOSITORY = "supertrio17/OrbMiner"'), "updater does not target the OrbMiner repository");
     assert(main.includes("UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000"), "update checks are not scheduled");
     assert(main.includes("new Notification("), "no Windows update notification");
     assert(main.includes('OrbMiner-Setup-') && main.includes('.sha256'), "updater does not require the published installer and checksum");
@@ -298,7 +298,8 @@ async function runEngine(opts) {
     assert(preload.includes("installUpdate") && preload.includes("onUpdateStatus"), "installer update IPC is missing");
     assert(app.includes("onUpdateAvailable") && app.includes("installUpdate"), "renderer does not handle in-place installer updates");
     assert(html.includes('id="update-banner"') && html.includes('id="btn-update"'), "no update banner or installer button");
-    assert(html.includes("synaps_ss") && html.includes("supertrio17"), "original author/maintainer credit is missing");
+    assert(html.includes("OrbMiner - supertrio17") && !html.includes("synaps_ss") && !html.includes("lnk-original"), "app footer should use OrbMiner branding without an original-author link");
+    assert(!app.includes("synaps_ss") && !app.includes("ORIGINAL_GITHUB_URL"), "original-author attribution should stay out of the app renderer");
     assert(!html.includes("Telegram") && !html.includes("modal-donate"), "Telegram/donation UI is still present");
   });
   await check("account Orbs and active quest queue refresh every scan", () => {

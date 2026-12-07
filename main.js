@@ -1,6 +1,6 @@
 /*!
- * OrbMiner v1.8.0 - Discord Orb farmer (GUI)
- * Copyright (c) 2026 synaps_ss (original project); OrbMiner maintenance by supertrio17
+ * OrbMiner v1.8.1 - Discord Quest and Orbs companion
+ * Copyright (c) 2026 OrbMiner - supertrio17
  * Licensed under MIT.
  */
 
