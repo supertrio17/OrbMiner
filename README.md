@@ -59,7 +59,7 @@ Download **OrbMiner-Setup-1.8.0.exe** from [GitHub Releases](https://github.com/
 
 ### Moving from an older portable copy
 
-Run the new **OrbMiner-Setup** installer once. It migrates settings from the old OrbSniper/OrbMiner profile, removes the legacy portable startup registrations, and creates one Windows startup entry for the installed executable. Old portable files are not deleted, but they no longer auto-start. After migration, use the installed Start Menu/Desktop shortcut; future updates replace that same installation.
+Run the new **OrbMiner-Setup** installer once. It migrates settings from the old OrbSniper/OrbMiner profile, removes the legacy portable startup registrations, and creates one Windows startup entry for the installed executable. The old portable EXE is left in place for you to remove after confirming the installed copy works; its previous startup entries are removed, so it will no longer start with Windows. After migration, use the installed Start Menu/Desktop shortcut; future updates replace that same installation.
 
 ## Run from source
 
