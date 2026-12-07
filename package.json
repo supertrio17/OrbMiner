@@ -36,7 +36,7 @@
     "electron-builder": "^26.15.3"
   },
   "overrides": {
-    "tar": "^7.5.22"
+    "tar": "^8.0.2"
   },
   "build": {
     "appId": "com.supertrio17.orbminer",
