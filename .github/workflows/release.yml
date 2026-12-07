@@ -1,0 +1,84 @@
+name: Build and publish OrbMiner installer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Check dependency security
+        run: npm audit --audit-level=high --package-lock-only
+
+      - name: Determine release version
+        id: version
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Skip if this version is already published
+        id: published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: pwsh
+        run: |
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            "exists=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            "exists=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            $global:LASTEXITCODE = 0
+          }
+
+      - name: Build per-user NSIS installer
+        if: steps.published.outputs.exists != 'true'
+        run: npm run dist
+
+      - name: Verify installer and create SHA-256 sidecar
+        if: steps.published.outputs.exists != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: pwsh
+        run: |
+          $installer = "dist/OrbMiner-Setup-$env:VERSION.exe"
+          if (!(Test-Path $installer)) { throw "Installer was not produced: $installer" }
+          $hash = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLowerInvariant()
+          "$hash  OrbMiner-Setup-$env:VERSION.exe" | Set-Content -Encoding ascii "$installer.sha256" -NoNewline
+
+      - name: Publish GitHub release
+        if: steps.published.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: pwsh
+        run: |
+          gh release create $env:TAG `
+            "dist/OrbMiner-Setup-$env:VERSION.exe" `
+            "dist/OrbMiner-Setup-$env:VERSION.exe.sha256" `
+            --title "OrbMiner $env:VERSION" `
+            --generate-notes `
+            --target $env:GITHUB_SHA

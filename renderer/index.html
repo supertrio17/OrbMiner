@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:">
-  <title>OrbSniper</title>
+  <title>OrbMiner</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
       <path d="M16 3.6v4.2M16 24.2v4.2M3.6 16h4.2M24.2 16h4.2" stroke="#ffb02e" stroke-width="2.6" stroke-linecap="round"/>
       <circle cx="16" cy="16" r="6.6" fill="url(#lgOrb)"/>
     </svg>
-    <span class="tb-name">OrbSniper</span>
+    <span class="tb-name">OrbMiner</span>
     <span class="tb-ver" id="tb-ver"></span>
   </div>
 
@@ -155,17 +155,23 @@
       </button>
     </div>
   </section>
+  <div class="update-banner" id="update-banner" hidden>
+    <span id="update-version">A new OrbMiner release is available.</span>
+    <button class="btn small accent" id="btn-update">Download &amp; install</button>
+  </div>
 </main>
 
 <footer>
   <div class="ft-left">
-    <span class="ft-author">synaps_ss</span>
-    <button class="ft-link" id="lnk-tg" title="Telegram"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.015 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg><span>Telegram</span></button>
-    <button class="ft-link" id="lnk-gh" title="GitHub"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span></button>
+    <span class="ft-author">OrbMiner · maintained by supertrio17</span>
+    <button class="ft-link" id="lnk-gh" title="OrbMiner on GitHub">
+      <svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286.21.315.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+      <span>GitHub</span>
+    </button>
+    <button class="ft-link" id="lnk-original" title="Original OrbSniper inspiration">
+      <span>Original inspiration · synaps_ss</span>
+    </button>
   </div>
-  <button class="btn small accent" id="btn-donate">
-    <span data-i18n="donate">Поддержать</span>
-  </button>
 </footer>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -197,45 +203,7 @@
       <span><b data-i18n="vpn_t">Из России — только с VPN.</b> <span data-i18n="vpn_b">Discord в России заблокирован: без VPN не откроется ни клиент, ни магазин с квестами и орбами. Включи VPN до нажатия «Начать» и не выключай, пока идёт фарм.</span></span>
     </div>
 
-  </div>
-</div>
-
-<div class="modal" id="modal-donate" hidden role="dialog" aria-modal="true" aria-labelledby="donate-title">
-  <div class="md-head">
-    <h2 id="donate-title" data-i18n="donate_title">Поддержать автора</h2>
-    <button class="md-x" data-close aria-label="X">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </div>
-  <div class="md-body">
-    <p class="md-lead" data-i18n="donate_lead">OrbSniper бесплатный и с открытым кодом. Если он сэкономил тебе время — закинь автору на кофе.</p>
-
-    <div class="crypto">
-      <div class="cr-head">
-        <span class="cr-net">USDT · TRC20</span>
-        <span class="cr-warn" data-i18n="donate_net">Только сеть TRON (TRC20)</span>
-      </div>
-      <div class="cr-row">
-        <code class="cr-addr" id="cr-addr">TJXGAkovUoA2z9C7mWBiB9SGLVQu6oSsf</code>
-        <button class="btn small accent" id="btn-copyaddr">
-          <span id="copyaddr-label" data-i18n="copy">Копировать</span>
-        </button>
-      </div>
-      <img class="cr-qr" id="cr-qr" src="assets/donate-qr.png" alt="QR USDT TRC20">
-    </div>
-
-    <div class="contacts">
-      <button class="contact tg" id="lnk-tg2">
-        <span class="c-badge"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.015 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></span>
-        <span class="c-txt"><span class="c-t">Telegram</span><span class="c-s">@synaps_ss</span></span>
-        <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-      </button>
-      <button class="contact gh" id="lnk-gh2">
-        <span class="c-badge"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></span>
-        <span class="c-txt"><span class="c-t">GitHub</span><span class="c-s" id="gh-handle">OrbSniper</span></span>
-        <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-      </button>
-    </div>
+    <p class="md-note">OrbMiner is a community-maintained continuation inspired by the original OrbSniper project created by <b>synaps_ss</b>. <button class="ft-link" id="lnk-original-help">Visit the original author’s GitHub</button>.</p>
   </div>
 </div>
 
@@ -265,11 +233,11 @@
   <div class="md-body settings-body">
     <label class="setting-option">
       <input type="checkbox" id="setting-startup">
-      <span><b>Run when Windows starts</b><small>Launch OrbSniper automatically after you sign in to Windows.</small></span>
+      <span><b>Run when Windows starts</b><small>Launch OrbMiner automatically after you sign in to Windows.</small></span>
     </label>
     <label class="setting-option">
       <input type="checkbox" id="setting-auto-farm">
-      <span><b data-i18n="setting_autofarm_title">Start farming automatically</b><small data-i18n="setting_autofarm_desc">OrbSniper starts first and launches Discord with its debugging port. Disable Discord's own startup entry in Task Manager &gt; Startup apps to avoid a relaunch.</small></span>
+      <span><b data-i18n="setting_autofarm_title">Start farming automatically</b><small data-i18n="setting_autofarm_desc">OrbMiner starts first and launches Discord with its debugging port. Disable Discord's own startup entry in Task Manager &gt; Startup apps to avoid a relaunch.</small></span>
     </label>
     <label class="setting-option">
       <input type="checkbox" id="setting-tray">
@@ -313,15 +281,13 @@
       <span data-i18n="fin_note">Часть наград Discord не отдал сам — забери их вручную во вкладке «Квесты» в Discord.</span>
     </div>
 
-    <p class="fin-report" data-i18n="fin_report">Нашли баг? Напишите @synaps_ss.</p>
+    <p class="fin-report" data-i18n="fin_report">Found a bug? Open an issue on the OrbMiner GitHub repository.</p>
 
     <div class="fin-actions">
       <button class="btn primary" id="btn-fin-ok">
         <span data-i18n="fin_ok">Понятно</span>
       </button>
-      <button class="btn" id="btn-fin-donate">
-        <span data-i18n="donate">Поддержать</span>
-      </button>
+      <button class="btn" id="btn-fin-github">View on GitHub</button>
     </div>
   </div>
 </div>

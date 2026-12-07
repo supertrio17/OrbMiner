@@ -1,4 +1,4 @@
-/* OrbSniper - dark UI
+/* OrbMiner - dark UI
    System fonts, near-black background, one warm accent. */
 
 :root {
@@ -91,6 +91,21 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .tb-btn:hover { background: var(--surface-2); color: var(--text); }
 .tb-close:hover { background: var(--danger); color: #1a0705; }
+
+.update-banner {
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-s);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+}
+.update-banner .btn { flex: none; }
 
 /* language picker */
 .lang { position: relative; margin-right: 8px; }

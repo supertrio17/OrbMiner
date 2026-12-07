@@ -1,10 +1,10 @@
 /*!
- * OrbSniper - renderer
- * (c) 2026 synaps_ss - tg: @synaps_ss
+ * OrbMiner - renderer
+ * Original project by synaps_ss; OrbMiner maintained by supertrio17
  */
 
-const GITHUB_URL = "https://github.com/syntaxixr/OrbSniper";
-const TELEGRAM_URL = "https://t.me/synaps_ss";
+const GITHUB_URL = "https://github.com/supertrio17/OrbSniper";
+const ORIGINAL_GITHUB_URL = "https://github.com/syntaxixr";
 
 const $ = (id) => document.getElementById(id);
 const LOG_LIMIT = 400;
@@ -391,7 +391,7 @@ function renderQuestQueue() {
   if (!ordered.length) {
     const empty = document.createElement("div");
     empty.className = "queue-empty";
-    empty.textContent = "No quests received yet. Start OrbSniper and wait for Discord's next quest scan.";
+    empty.textContent = "No quests received yet. Start OrbMiner and wait for Discord's next quest scan.";
     container.append(empty);
     $("queue-total").textContent = "0 quests selected · 0 Orbs";
     return;
@@ -581,6 +581,38 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.sniper.getVersion().then((v) => { if (v) $("tb-ver").textContent = "v" + v; }).catch(() => {});
 
+  $("btn-update").addEventListener("click", async () => {
+    const button = $("btn-update");
+    button.disabled = true;
+    button.textContent = "Downloading and verifying…";
+    try {
+      await window.sniper.installUpdate();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Retry update";
+      $("update-version").textContent = "Update failed: " + String(error && error.message || error);
+    }
+  });
+  window.sniper.onUpdateAvailable((update) => {
+    if (!update || !update.version) return;
+    $("update-version").textContent = `OrbMiner ${update.version} is ready to install.`;
+    $("btn-update").textContent = "Download & install";
+    $("btn-update").disabled = false;
+    $("update-banner").hidden = false;
+  });
+  window.sniper.onUpdateStatus((status) => {
+    if (!status || !status.stage) return;
+    const button = $("btn-update");
+    if (status.stage === "downloading") button.textContent = "Downloading update…";
+    else if (status.stage === "verifying") button.textContent = "Verifying checksum…";
+    else if (status.stage === "installing") button.textContent = "Installing and restarting…";
+    else if (status.stage === "error") {
+      button.disabled = false;
+      button.textContent = "Retry update";
+      $("update-version").textContent = "Update failed: " + String(status.message || "Unknown error");
+    }
+  });
+
   $("btn-min").addEventListener("click", () => window.sniper.minimize());
   $("btn-close").addEventListener("click", () => window.sniper.close());
 
@@ -675,13 +707,11 @@ document.addEventListener("DOMContentLoaded", () => {
     $("jump").hidden = true;
   });
 
-  const openTg = () => window.sniper.openExternal(TELEGRAM_URL);
   const openGh = () => window.sniper.openExternal(GITHUB_URL);
-  $("lnk-tg").addEventListener("click", openTg);
-  $("lnk-tg2").addEventListener("click", openTg);
+  const openOriginal = () => window.sniper.openExternal(ORIGINAL_GITHUB_URL);
   $("lnk-gh").addEventListener("click", openGh);
-  $("lnk-gh2").addEventListener("click", openGh);
-  $("gh-handle").textContent = GITHUB_URL.replace(/^https:\/\/github\.com\//, "");
+  $("lnk-original").addEventListener("click", openOriginal);
+  $("lnk-original-help").addEventListener("click", openOriginal);
 
   $("btn-help").addEventListener("click", () => showModal("modal-help"));
   $("btn-settings").addEventListener("click", () => showModal("modal-settings"));
@@ -692,16 +722,10 @@ document.addEventListener("DOMContentLoaded", () => {
   $("setting-theme").addEventListener("change", () => persistSettings({ theme: $("setting-theme").value }));
   $("setting-orb-only").addEventListener("change", () => persistSettings({ orbOnly: $("setting-orb-only").checked }));
   $("setting-prioritize").addEventListener("change", () => persistSettings({ prioritizeOrbs: $("setting-prioritize").checked }));
-  $("btn-donate").addEventListener("click", () => showModal("modal-donate"));
   $("scrim").addEventListener("click", closeModal);
   document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModal));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { closeModal(); closeLangMenu(); if (!$("finish").hidden) closeFinish(); }
-  });
-
-  $("btn-copyaddr").addEventListener("click", async () => {
-    await window.sniper.copyText($("cr-addr").textContent.trim());
-    flash($("btn-copyaddr"), $("copyaddr-label"), "copy");
   });
 
   window.sniper.onLog(addLog);
@@ -710,7 +734,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.sniper.onPhase(setPhase);
   window.sniper.onProgress(updateQuest);
   window.sniper.onQuests((items) => {
-    questItems = Array.isArray(items) ? items : [];
+    questItems = Array.isArray(items) ? items.filter((q) => q && q.status !== "completed" && q.status !== "claimed") : [];
     renderQuestQueue();
   });
   window.sniper.onAccount((account) => {
@@ -739,5 +763,5 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   $("btn-fin-ok").addEventListener("click", closeFinish);
-  $("btn-fin-donate").addEventListener("click", () => { closeFinish(); showModal("modal-donate"); });
+  $("btn-fin-github").addEventListener("click", () => window.sniper.openExternal(GITHUB_URL));
 });

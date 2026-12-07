@@ -1,8 +1,8 @@
 /*!
- * OrbSniper - electron-builder afterPack hook
+ * OrbMiner - electron-builder afterPack hook
  *
  * Drops parts of the Electron runtime this app never uses, to keep the exe
- * small. OrbSniper's window is plain HTML and CSS: no WebGPU, no WebGL, no
+ * small. OrbMiner's window is plain HTML and CSS: no WebGPU, no WebGL, no
  * Vulkan, no sound.
  *
  *   dxcompiler.dll, dxil.dll   DirectX shader compiler, only for WebGPU

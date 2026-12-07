@@ -1,6 +1,6 @@
 /*!
- * OrbSniper v1.6.0 - Discord Orb farmer (quest engine)
- * Copyright (c) 2026 synaps_ss - tg: @synaps_ss
+ * OrbMiner v1.6.0 - Discord Orb farmer (quest engine)
+ * Copyright (c) 2026 synaps_ss (original project); OrbMiner maintenance by supertrio17
  * Licensed under MIT.
  */
 
@@ -14,7 +14,7 @@
 (async function () {
   "use strict";
 
-  const TAG = "__ORBSNIPER__";
+  const TAG = "__ORBMINER__";
   const SESSION = "__ORB_SESSION__"; // the launcher substitutes a unique id here
 
   const emit = (o) => {
@@ -63,6 +63,8 @@
 
   // The launcher re-injects us if these stop arriving, so they must keep coming
   // even while a quest is running.
+  let periodicRefreshTimer = null;
+
   const aliveTimer = setInterval(() => {
     if (!ORB.alive) { clearInterval(aliveTimer); return; }
     emit({ ev: "alive" });
@@ -71,6 +73,8 @@
   const die = (ev, extra) => {
     ORB.alive = false;
     clearInterval(aliveTimer);
+    if (periodicRefreshTimer) clearInterval(periodicRefreshTimer);
+    periodicRefreshTimer = null;
     emit(Object.assign({ ev }, extra || {}));
   };
 
@@ -252,6 +256,7 @@
     await reportAccount();
 
     const manualClaim = new Set();
+    const claimedQuestIds = new Set();
     const SUPPORTED = ["WATCH_VIDEO", "PLAY_ON_DESKTOP", "PLAY_ON_DESKTOP_V2", "STREAM_ON_DESKTOP", "PLAY_ACTIVITY", "WATCH_VIDEO_ON_MOBILE"];
     const isApp = typeof DiscordNative !== "undefined";
     const LOC_QUEST_HOME = 11;
@@ -340,6 +345,19 @@
       };
     }
 
+    function emitQuestSnapshot() {
+      const now = Date.now();
+      const visible = [...QuestsStore.quests.values()]
+        .filter((quest) => {
+          const expiresAt = new Date(quest?.config?.expiresAt || 0).getTime();
+          return expiresAt > now &&
+            !quest?.userStatus?.completedAt &&
+            !quest?.userStatus?.claimedAt &&
+            !claimedQuestIds.has(String(quest.id));
+        });
+      emit({ ev: "quests", quests: sortQuests(visible).map(questSnapshot) });
+    }
+
     function numericBalance(value) {
       if (typeof value === "number" && Number.isFinite(value)) return value;
       if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
@@ -352,7 +370,7 @@
       return null;
     }
 
-    async function reportAccount() {
+    async function reportAccount(preferFreshBalance = false) {
       let user = apiUser;
       try { user = found.UserStore?.getCurrentUser?.() || user; } catch (_) {}
       const accountId = user?.id == null ? null : String(user.id);
@@ -367,22 +385,27 @@
         });
       }
 
-      let balance = null;
-      try {
-        balance = numericBalance(
-          found.VirtualCurrencyStore?.getCurrentBalance?.() ?? found.VirtualCurrencyStore?.balance
-        );
-      } catch (_) {}
-      if (balance === null) {
+      const fetchFreshBalance = async () => {
         try {
           const response = await apiGet("/users/@me/virtual-currency/balance");
           let currentUser = null;
           try { currentUser = found.UserStore?.getCurrentUser?.()?.id ?? apiUser?.id ?? null; } catch (_) {}
-          if (accountId === null || currentUser === null || String(currentUser) === accountId) {
-            balance = numericBalance(response?.body?.balance);
-          }
+          if (accountId !== null && currentUser !== null && String(currentUser) !== accountId) return null;
+          return numericBalance(response?.body?.balance);
+        } catch (_) {
+          return null;
+        }
+      };
+
+      let balance = preferFreshBalance ? await fetchFreshBalance() : null;
+      if (balance === null) {
+        try {
+          balance = numericBalance(
+            found.VirtualCurrencyStore?.getCurrentBalance?.() ?? found.VirtualCurrencyStore?.balance
+          );
         } catch (_) {}
       }
+      if (balance === null) balance = await fetchFreshBalance();
       emit({ ev: "balance", value: balance });
     }
 
@@ -435,6 +458,15 @@
       }
     }
 
+    let accountRefreshInFlight = false;
+    periodicRefreshTimer = setInterval(() => {
+      if (ORB.stop) return;
+      emitQuestSnapshot();
+      if (accountRefreshInFlight) return;
+      accountRefreshInFlight = true;
+      reportAccount(true).catch(() => {}).finally(() => { accountRefreshInFlight = false; });
+    }, SCAN_INTERVAL_MS);
+
     const claimTries = new Map();
     const MAX_CLAIM_TRIES = 3;
 
@@ -451,7 +483,9 @@
         if (res?.status === 200 && (!errs || errs.length === 0)) {
           claimTries.delete(quest.id);
           manualClaim.delete(quest.id);
+          claimedQuestIds.add(String(quest.id));
           emit({ ev: "claimed", quest: name });
+          emitQuestSnapshot();
           return true;
         }
         manualClaim.add(quest.id);
@@ -736,7 +770,7 @@
       const all = [...QuestsStore.quests.values()]
         .filter((q) => { try { return new Date(q.config.expiresAt).getTime() > now; } catch (_) { return false; } });
       const ordered = sortQuests(all);
-      emit({ ev: "quests", quests: ordered.map(questSnapshot) });
+      emitQuestSnapshot();
 
       // 1) claim what is already finished
       for (const q of ordered) {
