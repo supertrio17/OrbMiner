@@ -21,7 +21,6 @@ let appSettings = {
 let questItems = [];
 let currentProgress = null;
 let currentProgressAt = 0;
-let latestUpdateUrl = "";
 
 // ---------- i18n ----------
 function t(key, ...args) {
@@ -582,14 +581,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.sniper.getVersion().then((v) => { if (v) $("tb-ver").textContent = "v" + v; }).catch(() => {});
 
-  $("btn-update").addEventListener("click", () => {
-    if (latestUpdateUrl) window.sniper.openExternal(latestUpdateUrl);
+  $("btn-update").addEventListener("click", async () => {
+    const button = $("btn-update");
+    button.disabled = true;
+    button.textContent = "Downloading and verifying…";
+    try {
+      await window.sniper.installUpdate();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Retry update";
+      $("update-version").textContent = "Update failed: " + String(error && error.message || error);
+    }
   });
   window.sniper.onUpdateAvailable((update) => {
-    if (!update || !update.url) return;
-    latestUpdateUrl = update.url;
-    $("update-version").textContent = `OrbMiner ${update.version} is available.`;
+    if (!update || !update.version) return;
+    $("update-version").textContent = `OrbMiner ${update.version} is ready to install.`;
+    $("btn-update").textContent = "Download & install";
+    $("btn-update").disabled = false;
     $("update-banner").hidden = false;
+  });
+  window.sniper.onUpdateStatus((status) => {
+    if (!status || !status.stage) return;
+    const button = $("btn-update");
+    if (status.stage === "downloading") button.textContent = "Downloading update…";
+    else if (status.stage === "verifying") button.textContent = "Verifying checksum…";
+    else if (status.stage === "installing") button.textContent = "Installing and restarting…";
+    else if (status.stage === "error") {
+      button.disabled = false;
+      button.textContent = "Retry update";
+      $("update-version").textContent = "Update failed: " + String(status.message || "Unknown error");
+    }
   });
 
   $("btn-min").addEventListener("click", () => window.sniper.minimize());
