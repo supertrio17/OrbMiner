@@ -372,15 +372,19 @@ function startInstallerAfterExit(installerPath) {
   const psQuote = (value) => "'" + String(value).replace(/'/g, "''") + "'";
   const helper = path.join(path.dirname(installerPath), "install-update.ps1");
   const log = path.join(path.dirname(installerPath), "install-update.log");
+  const launchLog = path.join(path.dirname(installerPath), "install-update-launch.log");
+  const writeLaunchLog = (message) => {
+    fs.appendFileSync(launchLog, "[" + new Date().toISOString() + "] " + message + "\r\n", "utf8");
+  };
   const script = [
     "$ErrorActionPreference = 'Stop'",
-    `$log = ${psQuote(log)}`,
+    "  $log = " + psQuote(log),
     "function Write-UpdateLog([string]$message) {",
     "  $timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'",
     "  Add-Content -LiteralPath $log -Value \"[$timestamp] $message\" -Encoding UTF8",
     "}",
     "try {",
-    `  $orbMinerPid = ${process.pid}`,
+    "  $orbMinerPid = " + process.pid,
     "  Write-UpdateLog 'Updater helper started.'",
     "  $deadline = (Get-Date).AddMinutes(2)",
     "  while (Get-Process -Id $orbMinerPid -ErrorAction SilentlyContinue) {",
@@ -388,7 +392,7 @@ function startInstallerAfterExit(installerPath) {
     "    Start-Sleep -Milliseconds 400",
     "  }",
     "  Write-UpdateLog 'OrbMiner process exited.'",
-    `  $installer = ${psQuote(installerPath)}`,
+    "  $installer = " + psQuote(installerPath),
     "  if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Downloaded installer is missing.' }",
     "  Write-UpdateLog 'Starting NSIS installer silently.'",
     "  $installerProcess = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait",
@@ -405,29 +409,57 @@ function startInstallerAfterExit(installerPath) {
   // active ANSI code page. A BOM keeps user-profile paths with non-ASCII
   // characters intact.
   fs.writeFileSync(helper, "\uFEFF" + script, "utf8");
+  // A stale log must never satisfy the startup handshake for a new attempt.
+  fs.rmSync(log, { force: true });
+  fs.writeFileSync(launchLog, "[" + new Date().toISOString() + "] Preparing PowerShell helper.\r\n", "utf8");
   const child = spawn(powershell, [
     "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper
   ], { detached: true, windowsHide: true, stdio: "ignore" });
 
-  // Do not close OrbMiner until Windows confirms that the helper process was
-  // created. If PowerShell cannot be started, keep the app open and surface the
-  // error instead of leaving the user with a silently closed app.
-  child.once("error", (error) => {
+  let helperConfirmed = false;
+  let failed = false;
+  let startupPoll = null;
+  const failStartup = (error) => {
+    if (failed || helperConfirmed) return;
+    failed = true;
+    if (startupPoll) clearInterval(startupPoll);
     updateInstallInProgress = false;
+    try { writeLaunchLog("ERROR: " + error.message); } catch (_) {}
     send("app:update-status", {
       stage: "error",
-      message: "Could not start the update helper: " + error.message + ". Log: " + log
+      message: "The update helper did not start correctly: " + error.message +
+        ". See install-update-launch.log and install-update.log in the updates folder."
     });
-  });
+    try { child.kill(); } catch (_) {}
+  };
+
+  child.once("error", failStartup);
   child.once("spawn", () => {
-    send("app:update-status", { stage: "installing" });
-    updateInstallInProgress = true;
-    isQuitting = true;
-    stopUpdateChecks();
-    if (state.running) stopFlow();
-    if (tray) { try { tray.destroy(); } catch (_) {} tray = null; }
-    // The detached helper waits for this PID to exit before replacing the app.
-    app.quit();
+    try { writeLaunchLog("Windows created the PowerShell process; waiting for script startup confirmation."); } catch (_) {}
+    const startedAt = Date.now();
+    startupPoll = setInterval(() => {
+      let helperLog = "";
+      try { helperLog = fs.readFileSync(log, "utf8"); } catch (_) {}
+      if (helperLog.includes("Updater helper started.")) {
+        helperConfirmed = true;
+        clearInterval(startupPoll);
+        try { writeLaunchLog("PowerShell script confirmed startup; closing OrbMiner for installation."); } catch (_) {}
+        send("app:update-status", { stage: "installing" });
+        updateInstallInProgress = true;
+        isQuitting = true;
+        stopUpdateChecks();
+        if (state.running) stopFlow();
+        if (tray) { try { tray.destroy(); } catch (_) { tray = null; } }
+        app.quit();
+      } else if (Date.now() - startedAt > 15000) {
+        failStartup(new Error("PowerShell was created but did not write its startup confirmation within 15 seconds."));
+      }
+    }, 100);
+  });
+  child.once("exit", (code, signal) => {
+    if (!helperConfirmed && !failed) {
+      failStartup(new Error("PowerShell exited before confirming startup (code " + code + ", signal " + (signal || "none") + ")."));
+    }
   });
   child.unref();
 }
