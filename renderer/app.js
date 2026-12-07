@@ -3,7 +3,7 @@
  * Original project by synaps_ss; OrbMiner maintained by supertrio17
  */
 
-const GITHUB_URL = "https://github.com/supertrio17/OrbMiner";
+const GITHUB_URL = "https://github.com/supertrio17/OrbSniper";
 const ORIGINAL_GITHUB_URL = "https://github.com/syntaxixr";
 
 const $ = (id) => document.getElementById(id);

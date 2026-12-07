@@ -255,7 +255,7 @@ async function runEngine(opts) {
   console.log("\nOrbMiner test suite\n");
 
   console.log("syntax");
-  for (const f of ["main.js", "preload.js", "quest.js", "renderer/app.js", "renderer/i18n.js", "scripts/dist.js", "test/run.js"]) {
+  for (const f of ["main.js", "preload.js", "quest.js", "renderer/app.js", "renderer/i18n.js", "test/run.js"]) {
     await check(f + " parses", () => {
       execFileSync(process.execPath, ["--check", path.join(ROOT, f)], { stdio: "pipe" });
     });
@@ -270,6 +270,11 @@ async function runEngine(opts) {
       "package-lock.json version does not match package.json");
     assert(main.includes('const VERSION = "1.8.0";'), "Electron UI version is not 1.8.0");
     assert(main.includes('args.push("--autostart")'), "Windows login args do not enable farming startup");
+    assert(main.includes('app.setLoginItemSettings({ openAtLogin: true, name: "OrbMiner"'),
+      "startup does not use one named OrbMiner registry entry");
+    assert(main.includes('name: "OrbSniper"'), "legacy portable startup entry is not removed");
+    assert(main.includes('app.setPath("userData", STABLE_USER_DATA)'), "all installed versions do not share stable app data/lock path");
+    assert(main.includes("migrateLegacyUserData()"), "legacy portable settings are not migrated");
     assert(main.includes('runFlow({ startup: true })'), "login startup does not start the worker");
     assert(/if \(startup\)\s*\{\s*\/\//.test(main) &&
       main.includes('say("l_autostart_discord_running", "warn")'),
@@ -281,12 +286,18 @@ async function runEngine(opts) {
     const preload = read("preload.js");
     const app = read("renderer/app.js");
     const html = read("renderer/index.html");
-    assert(main.includes('UPDATE_REPOSITORY = "supertrio17/OrbMiner"'), "updater points at the wrong repository");
+    assert(main.includes('UPDATE_REPOSITORY = "supertrio17/OrbSniper"'), "updater must use the current repository slug until it is renamed");
     assert(main.includes("UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000"), "update checks are not scheduled");
     assert(main.includes("new Notification("), "no Windows update notification");
+    assert(main.includes('OrbMiner-Setup-') && main.includes('.sha256'), "updater does not require the published installer and checksum");
+    assert(main.includes("crypto.timingSafeEqual") && main.includes("crypto.createHash(\"sha256\")"),
+      "downloaded installers are not checksum-verified");
+    assert(main.includes("startInstallerAfterExit") && main.includes("Get-Process -Id $orbMinerPid"),
+      "installer does not wait for the old process to exit before replacing it");
     assert(preload.includes("onUpdateAvailable"), "update event is not exposed to the renderer");
-    assert(app.includes("onUpdateAvailable"), "renderer does not handle updates");
-    assert(html.includes('id="update-banner"') && html.includes('id="btn-update"'), "no update banner or release link");
+    assert(preload.includes("installUpdate") && preload.includes("onUpdateStatus"), "installer update IPC is missing");
+    assert(app.includes("onUpdateAvailable") && app.includes("installUpdate"), "renderer does not handle in-place installer updates");
+    assert(html.includes('id="update-banner"') && html.includes('id="btn-update"'), "no update banner or installer button");
     assert(html.includes("synaps_ss") && html.includes("supertrio17"), "original author/maintainer credit is missing");
     assert(!html.includes("Telegram") && !html.includes("modal-donate"), "Telegram/donation UI is still present");
   });
@@ -408,26 +419,50 @@ async function runEngine(opts) {
     assert(!events.some((e) => e.ev === "dup"), "fresh run should not report dup");
   });
 
-  console.log("\nfast portable launch");
-  await check("the release build uses our portable launcher", () => {
+  console.log("\\ninstalled Windows release and update flow");
+  await check("release build is an installed per-user NSIS package, not portable", () => {
     const pkg = JSON.parse(read("package.json"));
-    assert(pkg.scripts.dist.includes("scripts/dist.js"),
-      "npm run dist bypasses scripts/dist.js - the exe would unpack on every launch again");
-    const dist = read("scripts/dist.js");
-    assert(dist.includes('"portable.nsi"') && dist.includes("nsisTemplatesDir"),
-      "scripts/dist.js no longer swaps in build/portable.nsi");
+    const targets = pkg.build.win.target.map((t) => typeof t === "string" ? t : t.target);
+    assert(targets.includes("nsis"), "the Windows installer target is missing");
+    assert(!targets.includes("portable") && !pkg.build.portable, "portable target is still enabled");
+    assert(pkg.build.nsis.oneClick === true && pkg.build.nsis.perMachine === false,
+      "the app must install per-user without administrator elevation");
+    assert(pkg.build.nsis.allowElevation === false, "installer can unexpectedly request elevation");
+    assert(pkg.build.nsis.deleteAppDataOnUninstall === false, "updating/uninstalling may delete user settings");
+    assert(pkg.build.nsis.include === "build/installer.nsh", "legacy startup cleanup macro is not included");
+    assert(pkg.build.nsis.artifactName === "OrbMiner-Setup-${version}.${ext}", "installer asset name does not match the updater");
+    assert(pkg.author === "supertrio17", "Windows CompanyName/installer author does not identify supertrio17");
+    assert(pkg.build.appId === "com.supertrio17.orbminer", "installed app identity is not OrbMiner");
   });
-  await check("the launcher unpacks once and reuses the cache", () => {
-    const nsi = read("build/portable.nsi");
-    assert(nsi.includes('${FileExists} "${CACHE_DIR}\\.complete"'), "no fast path for an already unpacked build");
-    assert(nsi.indexOf('FileOpen $0 "${CACHE_DIR}\\.complete"') > nsi.indexOf("Nsis7z::Extract"),
-      "the cache is marked complete before the unpack has finished");
-    assert(/CACHE_DIR "[^"]*\$\{BUILD_ID\}"/.test(nsi) && read("scripts/dist.js").includes("!define BUILD_ID"),
-      "the cache folder is not tied to the build, a new exe could run old files");
-    const pkg = JSON.parse(read("package.json"));
-    assert(!pkg.build.portable.useZip, "portable.useZip is on: the exe grows by half and the launcher expects 7z");
-    assert(!/^\s*ExecWait\b/m.test(nsi), "the launcher waits for the app, keeping a stub process around");
-    assert(nsi.includes("CreateMutex"), "two quick double-clicks could unpack into the same folder at once");
+  await check("installer disables legacy portable autostart and keeps one stable startup entry", () => {
+    const nsi = read("build/installer.nsh");
+    const main = read("main.js");
+    for (const value of ['"OrbSniper"', '"OrbMiner"']) {
+      assert(nsi.includes(value), "installer does not remove old startup registry value " + value);
+    }
+    assert(nsi.includes('\\Startup\\OrbSniper.lnk') && nsi.includes('\\Startup\\OrbMiner.lnk'),
+      "installer does not clear old Startup-folder shortcuts");
+    assert(main.includes('name: "OrbSniper"') && main.includes('name: "OrbMiner"'),
+      "app does not clean and recreate the two known named Windows startup entries");
+    assert(main.includes('path: process.execPath'), "startup does not target the installed app executable");
+  });
+  await check("settings migrate from portable versions into the shared installed profile", () => {
+    const main = read("main.js");
+    assert(main.includes('path.join(app.getPath("appData"), "OrbMiner")'), "no stable OrbMiner user-data location");
+    assert(main.includes('"OrbSniper", "orbsniper", "orbminer"'), "legacy profile locations are not migrated");
+    assert(main.includes('["settings.json", "port.json"]'), "preferences/remembered Discord port are not migrated");
+  });
+  await check("update installer is downloaded, SHA-256 verified, and installed after exit", () => {
+    const main = read("main.js");
+    const flow = read(".github/workflows/release.yml");
+    assert(main.includes("MAX_UPDATE_INSTALLER_BYTES"), "installer download has no size limit");
+    assert(main.includes("crypto.timingSafeEqual") && main.includes("crypto.createHash(\"sha256\")"),
+      "installer checksum verification is missing");
+    assert(main.includes("Get-Process -Id $orbMinerPid"), "update helper does not wait for the app process to exit");
+    assert(main.includes("Start-Process -FilePath $installer -ArgumentList '/S' -Wait"),
+      "update helper does not run the installer silently");
+    assert(flow.includes("Get-FileHash -Algorithm SHA256"), "release workflow does not publish the checksum sidecar");
+    assert(flow.includes("gh release create"), "release workflow does not publish an installer release");
   });
   await check("unused Electron parts are dropped, licences and essentials are kept", () => {
     const pkg = JSON.parse(read("package.json"));

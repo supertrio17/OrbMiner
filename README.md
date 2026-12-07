@@ -11,7 +11,7 @@ OrbMiner is a community-maintained continuation of the original OrbSniper projec
 
 [![License](https://img.shields.io/badge/license-MIT-ffab1a?style=flat-square)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-4493f8?style=flat-square)](#requirements) [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](#)
 
-[**Download OrbMiner**](https://github.com/supertrio17/OrbMiner/releases/latest) · [Features](#features) · [Settings](#settings) · [FAQ](#faq)
+[**Download OrbMiner**](https://github.com/supertrio17/OrbSniper/releases/latest) · [Features](#features) · [Settings](#settings) · [FAQ](#faq)
 
 </div>
 
@@ -45,7 +45,7 @@ OrbMiner is a community-maintained continuation of the original OrbSniper projec
 - **Windows startup:** optionally launch OrbMiner when you sign in and start farming automatically.
 - **System tray:** optionally minimize the window to the tray while the worker keeps running.
 - **Themes:** dark and light appearance.
-- **GitHub updates:** checks for a newer published release shortly after startup and every six hours. When one is found, OrbMiner shows an in-app banner and a Windows notification with a link to the release. Updates are not silently downloaded or installed.
+- **GitHub updates:** checks for a newer published installer shortly after startup and every six hours. Click **Download & install** to download it, verify its SHA-256 checksum, and replace the currently installed version.
 
 ## Requirements
 
@@ -55,13 +55,17 @@ OrbMiner is a community-maintained continuation of the original OrbSniper projec
 
 ## Install
 
-Download **OrbMiner.exe** from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. Node.js is not required for the packaged build.
+Download **OrbMiner-Setup-1.8.0.exe** from [GitHub Releases](https://github.com/supertrio17/OrbSniper/releases/latest) and run it. It installs OrbMiner per-user in one fixed folder under `%LOCALAPPDATA%\\Programs\\OrbMiner`; no administrator account or Node.js is required.
+
+### Moving from an older portable copy
+
+Run the new **OrbMiner-Setup** installer once. It migrates settings from the old OrbSniper/OrbMiner profile, removes the legacy portable startup registrations, and creates one Windows startup entry for the installed executable. Old portable files are not deleted, but they no longer auto-start. After migration, use the installed Start Menu/Desktop shortcut; future updates replace that same installation.
 
 ## Run from source
 
 ```bash
-git clone https://github.com/supertrio17/OrbMiner.git
-cd OrbMiner
+git clone https://github.com/supertrio17/OrbSniper.git
+cd OrbSniper
 npm install
 npm start
 ```
@@ -78,7 +82,7 @@ Build the Windows packages:
 npm run dist
 ```
 
-The portable output is `dist\\OrbMiner.exe`; the unpacked build is in `dist\\win-unpacked\\`.
+The installer is `dist\\OrbMiner-Setup-1.8.0.exe`. A development-only unpacked build can be produced with `npm run dist:dir`.
 
 ## Controls
 
@@ -90,7 +94,7 @@ The portable output is `dist\\OrbMiner.exe`; the unpacked build is in `dist\\win
 | **Fix and restart** | Attempts to repair the Discord connection and restart the worker |
 | **Quest queue** | Configure which quests are eligible and their order |
 | **Settings** | Configure startup, auto-farming, tray mode and appearance |
-| **Download update** | Opens the GitHub release page when an update is available |
+| **Download & install update** | Downloads the installer, verifies its SHA-256 and upgrades the installed copy |
 
 ## Settings
 
@@ -115,7 +119,7 @@ To let OrbMiner start Discord with the debugging port before Discord starts itse
 
 ### Account balance and update checks
 
-While the worker is running, account information and the Orb balance are refreshed every 20 seconds where supported by the installed Discord client. The updater checks the GitHub Releases API once shortly after launch and then every six hours. It only notifies and opens the release link; it does not install updates silently.
+While the worker is running, account information and the Orb balance are refreshed every 20 seconds where supported by the installed Discord client. The updater checks GitHub Releases shortly after launch and every six hours. When a complete release is available, click **Download & install**. OrbMiner downloads the NSIS installer and its SHA-256 sidecar, verifies the checksum, closes the running app, waits for its process to exit, and silently upgrades the existing per-user installation. Settings and Windows startup preferences are preserved; a second portable app copy is not created.
 
 ## FAQ
 
@@ -133,7 +137,7 @@ Discord may validate certain quest types on its own servers or require activity 
 
 **Does OrbMiner silently update itself?**
 
-No. It checks GitHub Releases, notifies you when a newer version is available and opens the release page. You choose whether to download and install the new release.
+No. It only checks automatically. You choose when to start the update; OrbMiner then verifies the downloaded installer and updates the existing installation in place.
 
 **Does OrbMiner need my Discord token?**
 

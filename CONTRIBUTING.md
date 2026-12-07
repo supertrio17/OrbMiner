@@ -15,7 +15,7 @@ Open an issue and describe what problem it solves for you. Concrete beats abstra
 ## Sending code
 
 ```bash
-git clone https://github.com/supertrio17/OrbMiner.git
+git clone https://github.com/supertrio17/OrbSniper.git
 cd OrbMiner
 npm install
 npm start

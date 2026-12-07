@@ -10,22 +10,23 @@
     "automation",
     "farming"
   ],
-  "homepage": "https://github.com/supertrio17/OrbMiner",
+  "homepage": "https://github.com/supertrio17/OrbSniper",
   "repository": {
     "type": "git",
-    "url": "https://github.com/supertrio17/OrbMiner.git"
+    "url": "https://github.com/supertrio17/OrbSniper.git"
   },
   "bugs": {
-    "url": "https://github.com/supertrio17/OrbMiner/issues"
+    "url": "https://github.com/supertrio17/OrbSniper/issues"
   },
   "main": "main.js",
-  "author": "supertrio17 (continuation of the original OrbSniper project by synaps_ss)",
+  "author": "supertrio17",
   "license": "MIT",
   "private": false,
   "scripts": {
     "start": "electron .",
     "test": "node test/run.js",
-    "dist": "node scripts/dist.js"
+    "dist": "electron-builder --win nsis --publish never",
+    "dist:dir": "electron-builder --win dir --publish never"
   },
   "dependencies": {
     "ws": "^8.21.3"
@@ -38,7 +39,7 @@
     "tar": "^7.5.22"
   },
   "build": {
-    "appId": "com.synaps.orbsniper",
+    "appId": "com.supertrio17.orbminer",
     "productName": "OrbMiner",
     "directories": {
       "output": "dist"
@@ -55,7 +56,7 @@
       "icon": "icon.ico",
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
@@ -66,16 +67,29 @@
             "x64"
           ]
         }
-      ]
-    },
-    "portable": {
-      "artifactName": "OrbMiner.exe"
+      ],
+      "requestedExecutionLevel": "asInvoker"
     },
     "electronLanguages": [
       "en-US",
       "ru"
     ],
     "compression": "maximum",
-    "afterPack": "scripts/after-pack.js"
+    "afterPack": "scripts/after-pack.js",
+    "copyright": "Copyright © 2026 supertrio17",
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OrbMiner",
+      "uninstallDisplayName": "OrbMiner",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "artifactName": "OrbMiner-Setup-${version}.${ext}",
+      "include": "build/installer.nsh"
+    }
   }
 }

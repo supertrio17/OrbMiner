@@ -1,5 +1,5 @@
 /*!
- * OrbMiner v1.7.0 - Discord Orb farmer (GUI)
+ * OrbMiner v1.8.0 - Discord Orb farmer (GUI)
  * Copyright (c) 2026 synaps_ss (original project); OrbMiner maintenance by supertrio17
  * Licensed under MIT.
  */
@@ -7,6 +7,8 @@
 const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, Notification } = require("electron");
 
 const { execFileSync, spawn } = require("child_process");
+const { Readable } = require("stream");
+const { pipeline } = require("stream/promises");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
@@ -14,10 +16,18 @@ const net = require("net");
 const crypto = require("crypto");
 const WebSocket = require("ws");
 
+// All installed OrbMiner releases share one user-data directory and therefore
+// one Electron single-instance lock. This avoids parallel versions competing
+// for the Discord session or registering multiple startup entries.
+const STABLE_USER_DATA = path.join(app.getPath("appData"), "OrbMiner");
+app.setPath("userData", STABLE_USER_DATA);
+if (process.platform === "win32") app.setAppUserModelId("com.supertrio17.orbminer");
+
 const VERSION = "1.8.0";
-const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
+const UPDATE_REPOSITORY = "supertrio17/OrbSniper";
 const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
 const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
+const MAX_UPDATE_INSTALLER_BYTES = 350 * 1024 * 1024;
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 // 9222 is the conventional CDP port, which is exactly why it is so often taken
@@ -59,6 +69,25 @@ const DEFAULT_SETTINGS = Object.freeze({
 let appSettings = { ...DEFAULT_SETTINGS };
 let tray = null;
 let isQuitting = false;
+
+function migrateLegacyUserData() {
+  const target = app.getPath("userData");
+  const root = app.getPath("appData");
+  const normalizedTarget = path.resolve(target).toLowerCase();
+  const legacyDirs = ["OrbSniper", "orbsniper", "orbminer"].map((name) => path.join(root, name));
+  const files = ["settings.json", "port.json"];
+  try { fs.mkdirSync(target, { recursive: true }); } catch (_) {}
+  for (const legacy of legacyDirs) {
+    if (path.resolve(legacy).toLowerCase() === normalizedTarget || !fs.existsSync(legacy)) continue;
+    for (const name of files) {
+      const from = path.join(legacy, name);
+      const to = path.join(target, name);
+      if (!fs.existsSync(to) && fs.existsSync(from)) {
+        try { fs.copyFileSync(from, to); } catch (_) {}
+      }
+    }
+  }
+}
 
 function cleanIdList(value) {
   return Array.isArray(value)
@@ -118,7 +147,14 @@ function applyStartupSetting() {
     const args = app.isPackaged ? [] : [app.getAppPath()];
     if (appSettings.autoStartFarming) args.push("--autostart");
     if (appSettings.minimizeToTray) args.push("--hidden");
-    app.setLoginItemSettings({ openAtLogin: appSettings.launchAtLogin, path: process.execPath, args });
+
+    // Clear the previous portable app's registry entry, then maintain exactly
+    // one stable OrbMiner entry pointing at the installed executable.
+    app.setLoginItemSettings({ openAtLogin: false, name: "OrbSniper", path: process.execPath, args: [] });
+    app.setLoginItemSettings({ openAtLogin: false, name: "OrbMiner", path: process.execPath, args: [] });
+    if (appSettings.launchAtLogin) {
+      app.setLoginItemSettings({ openAtLogin: true, name: "OrbMiner", path: process.execPath, args });
+    }
   } catch (e) {
     uiLog("[!] Could not update Windows startup setting: " + ((e && e.message) || e));
   }
@@ -200,6 +236,7 @@ let pendingUpdate = null;
 let notifiedUpdateVersion = null;
 let updateInitialTimeout = null;
 let updateInterval = null;
+let updateInstallInProgress = false;
 
 function releaseVersion(release) {
   const text = `${release && release.tag_name || ""} ${release && release.name || ""}`;
@@ -215,28 +252,158 @@ function compareReleaseVersions(a, b) {
   }
   return 0;
 }
+function releaseAssetUrlIsTrusted(value) {
+  try {
+    const u = new URL(String(value || ""));
+    return u.protocol === "https:" && u.hostname === "github.com" &&
+      /^\/supertrio17\/(?:OrbSniper|OrbMiner)\/releases\/download\//.test(u.pathname);
+  } catch (_) {
+    return false;
+  }
+}
 function publishUpdate(release) {
   const version = releaseVersion(release);
   if (!version || compareReleaseVersions(version, VERSION) <= 0 || version === notifiedUpdateVersion) return;
+
+  // Only offer updates when both the installer and its SHA-256 sidecar are
+  // uploaded. This avoids exposing half-published GitHub releases.
+  const installerName = `OrbMiner-Setup-${version}.exe`;
+  const assets = Array.isArray(release.assets) ? release.assets : [];
+  const installer = assets.find((a) => a && a.name === installerName && a.state === "uploaded");
+  const checksum = assets.find((a) => a && a.name === `${installerName}.sha256` && a.state === "uploaded");
+  if (!installer || !checksum || !installer.size || installer.size > MAX_UPDATE_INSTALLER_BYTES ||
+      !releaseAssetUrlIsTrusted(installer.browser_download_url) ||
+      !releaseAssetUrlIsTrusted(checksum.browser_download_url)) return;
+
   notifiedUpdateVersion = version;
-  let url = UPDATE_RELEASES_URL;
-  try {
-    const candidate = new URL(String(release.html_url || ""));
-    if (candidate.protocol === "https:" && candidate.hostname === "github.com" &&
-        candidate.pathname.startsWith(`/${UPDATE_REPOSITORY}/releases/`)) url = candidate.toString();
-  } catch (_) {}
-  pendingUpdate = { version, url };
-  if (win && !win.isDestroyed() && !win.webContents.isLoading()) send("app:update-available", pendingUpdate);
+  pendingUpdate = {
+    version,
+    installerName,
+    installerSize: installer.size,
+    installerUrl: installer.browser_download_url,
+    checksumUrl: checksum.browser_download_url
+  };
+  send("app:update-available", { version });
   try {
     if (Notification.isSupported()) {
       const notice = new Notification({
         title: "OrbMiner update available",
-        body: `Version ${version} is available. Click to open the GitHub release.`
+        body: `Version ${version} is ready. Open OrbMiner to download and install it.`
       });
-      notice.on("click", () => shell.openExternal(url).catch(() => {}));
+      notice.on("click", showMainWindow);
       notice.show();
     }
   } catch (_) {}
+}
+async function downloadUpdateInstaller() {
+  if (!pendingUpdate) throw new Error("No verified OrbMiner update is available.");
+  const updateDir = path.join(app.getPath("userData"), "updates");
+  fs.mkdirSync(updateDir, { recursive: true });
+  const destination = path.join(updateDir, pendingUpdate.installerName);
+  const partial = destination + ".part";
+  try { fs.rmSync(partial, { force: true }); } catch (_) {}
+  try { fs.rmSync(destination, { force: true }); } catch (_) {}
+
+  send("app:update-status", { stage: "downloading" });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+  try {
+    const response = await fetch(pendingUpdate.installerUrl, {
+      headers: { "User-Agent": `OrbMiner/${VERSION}`, Accept: "application/octet-stream" },
+      signal: controller.signal,
+      redirect: "follow"
+    });
+    if (!response.ok || !response.body) throw new Error(`Installer download failed (HTTP ${response.status}).`);
+    const contentLength = Number(response.headers.get("content-length") || 0);
+    if ((contentLength && contentLength > MAX_UPDATE_INSTALLER_BYTES) ||
+        (pendingUpdate.installerSize && pendingUpdate.installerSize > MAX_UPDATE_INSTALLER_BYTES)) {
+      throw new Error("The installer is larger than the allowed download size.");
+    }
+    await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(partial, { flags: "wx" }));
+  } catch (error) {
+    try { fs.rmSync(partial, { force: true }); } catch (_) {}
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  send("app:update-status", { stage: "verifying" });
+  try {
+    const checksumResponse = await fetch(pendingUpdate.checksumUrl, {
+      headers: { "User-Agent": `OrbMiner/${VERSION}`, Accept: "text/plain" },
+      signal: AbortSignal.timeout(15000),
+      redirect: "follow"
+    });
+    if (!checksumResponse.ok) throw new Error("Could not download the installer checksum.");
+    const checksumText = await checksumResponse.text();
+    const match = checksumText.match(/\b([a-f0-9]{64})\b/i);
+    if (!match) throw new Error("The release checksum file is invalid.");
+    const hash = crypto.createHash("sha256");
+    for await (const chunk of fs.createReadStream(partial)) hash.update(chunk);
+    const actual = hash.digest("hex");
+    const expected = match[1].toLowerCase();
+    const actualBytes = Buffer.from(actual, "hex");
+    const expectedBytes = Buffer.from(expected, "hex");
+    if (!crypto.timingSafeEqual(actualBytes, expectedBytes)) {
+      throw new Error("Installer checksum mismatch. The downloaded file was rejected.");
+    }
+    fs.renameSync(partial, destination);
+  } catch (error) {
+    try { fs.rmSync(partial, { force: true }); } catch (_) {}
+    try { fs.rmSync(destination, { force: true }); } catch (_) {}
+    throw error;
+  }
+  return destination;
+}
+function startInstallerAfterExit(installerPath) {
+  if (process.platform !== "win32" || !app.isPackaged) {
+    throw new Error("The in-place installer updater is available only in the installed Windows build.");
+  }
+  const powershell = path.join(process.env.SystemRoot || "C:\\Windows", "System32",
+    "WindowsPowerShell", "v1.0", "powershell.exe");
+  if (!fs.existsSync(powershell)) throw new Error("Windows PowerShell was not found.");
+  const psQuote = (value) => "'" + String(value).replace(/'/g, "''") + "'";
+  const helper = path.join(path.dirname(installerPath), "install-update.ps1");
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    `$orbMinerPid = ${process.pid}`,
+    "while (Get-Process -Id $orbMinerPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }",
+    `$installer = ${psQuote(installerPath)}`,
+    "Start-Process -FilePath $installer -ArgumentList '/S' -Wait",
+    "if (Test-Path -LiteralPath $installer) { Remove-Item -LiteralPath $installer -Force }",
+    "if (Test-Path -LiteralPath $PSCommandPath) { Remove-Item -LiteralPath $PSCommandPath -Force }"
+  ].join("\r\n");
+  fs.writeFileSync(helper, script, "utf8");
+  const child = spawn(powershell, [
+    "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper
+  ], { detached: true, windowsHide: true, stdio: "ignore" });
+  child.once("error", (error) => {
+    uiLog("[!] Could not start the installer helper: " + error.message);
+  });
+  child.unref();
+
+  send("app:update-status", { stage: "installing" });
+  updateInstallInProgress = true;
+  isQuitting = true;
+  stopUpdateChecks();
+  if (state.running) stopFlow();
+  if (tray) { try { tray.destroy(); } catch (_) {} tray = null; }
+  // The detached helper waits for this PID to exit before replacing the app.
+  app.quit();
+}
+async function installPendingUpdate() {
+  if (updateInstallInProgress) return { started: true };
+  if (!pendingUpdate) throw new Error("No update is ready to install.");
+  updateInstallInProgress = true;
+  try {
+    const installer = await downloadUpdateInstaller();
+    startInstallerAfterExit(installer);
+    return { started: true };
+  } catch (error) {
+    updateInstallInProgress = false;
+    send("app:update-status", { stage: "error", message: error.message });
+    throw error;
+  }
 }
 async function checkForGitHubUpdate() {
   const controller = new AbortController();
@@ -253,12 +420,13 @@ async function checkForGitHubUpdate() {
     if (!response.ok) return;
     publishUpdate(await response.json());
   } catch (_) {
-    // Offline, rate-limited, or no published release: retry on the next check.
+    // Offline, rate-limited, or no fully uploaded installer: retry next cycle.
   } finally {
     clearTimeout(timeout);
   }
 }
 function startUpdateChecks() {
+  if (!app.isPackaged || process.platform !== "win32") return;
   if (updateInitialTimeout || updateInterval) return;
   updateInitialTimeout = setTimeout(() => { checkForGitHubUpdate(); }, 8000);
   updateInterval = setInterval(() => { checkForGitHubUpdate(); }, UPDATE_CHECK_INTERVAL_MS);
@@ -996,6 +1164,7 @@ ipcMain.handle("app:getSettings", () => ({ ...appSettings }));
 ipcMain.handle("app:saveSettings", (_e, patch) => saveSettings(patch));
 ipcMain.handle("app:copy", (_e, text) => { clipboard.writeText(String(text || "")); return true; });
 ipcMain.handle("app:version", () => VERSION);
+ipcMain.handle("app:installUpdate", () => installPendingUpdate());
 ipcMain.handle("app:open", (_e, url) => {
   const u = String(url || "");
   if (!/^https:\/\//i.test(u)) return false;   // https only
@@ -1034,7 +1203,7 @@ function createWindow() {
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, "renderer", "index.html"));
   win.webContents.once("did-finish-load", () => {
-    if (pendingUpdate) send("app:update-available", pendingUpdate);
+    if (pendingUpdate) send("app:update-available", { version: pendingUpdate.version });
   });
   if (process.argv.includes("--autostart") && appSettings.autoStartFarming) {
     win.webContents.once("did-finish-load", () => {
@@ -1059,6 +1228,7 @@ if (!gotLock) {
 } else {
   app.on("second-instance", () => showMainWindow());
   app.whenReady().then(() => {
+    migrateLegacyUserData();
     appSettings = readSettings();
     applyStartupSetting();
     syncTray();
