@@ -155,7 +155,7 @@ function syncEnginePreferences() {
 }
 function cleanupLegacyStartupEntries() {
   if (process.platform !== "win32") return;
-  const runKey = "HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+  const runKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
   try {
     const output = execFileSync("reg.exe", ["query", runKey], {
       encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"]
@@ -542,7 +542,7 @@ function startInstallerAfterExit(installerPath) {
     "setlocal DisableDelayedExpansion",
     'set "UPDATE_LOG=' + cmdValue(log) + '"',
     'set "INSTALLER=' + cmdValue(installerPath) + '"',
-    'set "ORBMINER_PID=\${process.pid}"',
+    'set "ORBMINER_PID=' + process.pid + '"',
     '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] Updater helper started.',
     "set /a WAIT_COUNT=0",
     ":waitForOrbMiner",
