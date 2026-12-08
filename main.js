@@ -580,11 +580,11 @@ function startInstallerAfterExit(installerPath) {
     '  logFile.WriteLine "[" & Now & "] " & message',
     "  logFile.Close",
     "End Sub",
+    "Set wmi = GetObject(" + vbString(wmiPath) + ")",
     'LogMessage "Updater helper started."',
     'LogMessage "Waiting for OrbMiner process ' + String(process.pid) + ' to exit."',
     "appPid = " + String(process.pid),
     "waitStarted = Now",
-    "Set wmi = GetObject(" + vbString(wmiPath) + ")",
     "Do",
     '  Set processes = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE ProcessId = " & appPid)',
     "  If processes.Count = 0 Then Exit Do",
@@ -609,7 +609,7 @@ function startInstallerAfterExit(installerPath) {
     '  LogMessage "ERROR: The per-user OrbMiner executable was not found after installation."',
     "  WScript.Quit 1",
     "End If",
-    'Set processes = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = ''OrbMiner.exe''")',
+    'Set processes = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'OrbMiner.exe'")',
     "appAlreadyRunning = False",
     "For Each processItem In processes",
     "  If Not IsNull(processItem.ExecutablePath) Then",
@@ -1556,44 +1556,4 @@ function startPrimaryApplication() {
   }
 }
 
-// The 1.8.7/1.8.8 machine-wide installer can leave its Program Files files
-// behind when a standard-user update migrates to LocalAppData. Forward old
-// Start Menu/Desktop shortcuts to the new per-user installation so they never
-// reopen the stale copy. No elevation is requested or required.
-function redirectLegacyMachineInstall() {
-  if (process.platform !== "win32" || !app.isPackaged) return false;
-  const currentDirectory = path.resolve(path.dirname(process.execPath)).toLowerCase();
-  const machineDirectories = [process.env.ProgramFiles, process.env["ProgramFiles(x86)"]]
-    .filter(Boolean)
-    .map((root) => path.resolve(root, "OrbMiner").toLowerCase());
-  if (!machineDirectories.includes(currentDirectory)) return false;
-
-  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
-  const replacementExe = path.join(localAppData, "Programs", "OrbMiner", "OrbMiner.exe");
-  if (!fs.existsSync(replacementExe) || path.resolve(replacementExe).toLowerCase() === path.resolve(process.execPath).toLowerCase()) {
-    return false;
-  }
-
-  updateDiagnostic("Forwarding legacy machine-wide launch to per-user installation", {
-    from: process.execPath, to: replacementExe
-  });
-  const child = spawn(replacementExe, process.argv.slice(1), {
-    detached: true, windowsHide: true, stdio: "ignore"
-  });
-  let settled = false;
-  child.once("spawn", () => {
-    settled = true;
-    app.exit(0);
-  });
-  child.once("error", (error) => {
-    if (settled) return;
-    updateDiagnostic("Could not forward legacy launch; starting this installation", {
-      message: String(error && error.message || error)
-    });
-    startPrimaryApplication();
-  });
-  child.unref();
-  return true;
-}
-
-if (!redirectLegacyMachineInstall()) startPrimaryApplication();
+startPrimaryApplication();
