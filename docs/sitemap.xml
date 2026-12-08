@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url><loc>https://supertrio17.github.io/OrbMiner/</loc><xhtml:link rel="alternate" hreflang="en" href="https://supertrio17.github.io/OrbMiner/"/><xhtml:link rel="alternate" hreflang="ru" href="https://supertrio17.github.io/OrbMiner/ru/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://supertrio17.github.io/OrbMiner/"/><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://supertrio17.github.io/OrbMiner/ru/</loc><xhtml:link rel="alternate" hreflang="en" href="https://supertrio17.github.io/OrbMiner/"/><xhtml:link rel="alternate" hreflang="ru" href="https://supertrio17.github.io/OrbMiner/ru/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://supertrio17.github.io/OrbMiner/"/><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://supertrio17.github.io/OrbMiner/discord-quests/</loc><xhtml:link rel="alternate" hreflang="en" href="https://supertrio17.github.io/OrbMiner/discord-quests/"/><xhtml:link rel="alternate" hreflang="ru" href="https://supertrio17.github.io/OrbMiner/ru/discord-quests/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://supertrio17.github.io/OrbMiner/discord-quests/"/><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://supertrio17.github.io/OrbMiner/ru/discord-quests/</loc><xhtml:link rel="alternate" hreflang="en" href="https://supertrio17.github.io/OrbMiner/discord-quests/"/><xhtml:link rel="alternate" hreflang="ru" href="https://supertrio17.github.io/OrbMiner/ru/discord-quests/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://supertrio17.github.io/OrbMiner/discord-quests/"/><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://supertrio17.github.io/OrbMiner/discord-orbs/</loc><xhtml:link rel="alternate" hreflang="en" href="https://supertrio17.github.io/OrbMiner/discord-orbs/"/><xhtml:link rel="alternate" hreflang="ru" href="https://supertrio17.github.io/OrbMiner/ru/discord-orbs/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://supertrio17.github.io/OrbMiner/discord-orbs/"/><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://supertrio17.github.io/OrbMiner/ru/discord-orbs/</loc><xhtml:link rel="alternate" hreflang="en" href="https://supertrio17.github.io/OrbMiner/discord-orbs/"/><xhtml:link rel="alternate" hreflang="ru" href="https://supertrio17.github.io/OrbMiner/ru/discord-orbs/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://supertrio17.github.io/OrbMiner/discord-orbs/"/><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://supertrio17.github.io/OrbMiner/orbsniper-to-orbminer/</loc><xhtml:link rel="alternate" hreflang="en" href="https://supertrio17.github.io/OrbMiner/orbsniper-to-orbminer/"/><xhtml:link rel="alternate" hreflang="ru" href="https://supertrio17.github.io/OrbMiner/ru/orbsniper-to-orbminer/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://supertrio17.github.io/OrbMiner/orbsniper-to-orbminer/"/><lastmod>2026-12-08</lastmod></url>
-  <url><loc>https://supertrio17.github.io/OrbMiner/ru/orbsniper-to-orbminer/</loc><xhtml:link rel="alternate" hreflang="en" href="https://supertrio17.github.io/OrbMiner/orbsniper-to-orbminer/"/><xhtml:link rel="alternate" hreflang="ru" href="https://supertrio17.github.io/OrbMiner/ru/orbsniper-to-orbminer/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://supertrio17.github.io/OrbMiner/orbsniper-to-orbminer/"/><lastmod>2026-12-08</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://supertrio17.github.io/OrbMiner/</loc>
+  </url>
+  <url>
+    <loc>https://supertrio17.github.io/OrbMiner/ru/</loc>
+  </url>
+  <url>
+    <loc>https://supertrio17.github.io/OrbMiner/discord-quests/</loc>
+  </url>
+  <url>
+    <loc>https://supertrio17.github.io/OrbMiner/ru/discord-quests/</loc>
+  </url>
+  <url>
+    <loc>https://supertrio17.github.io/OrbMiner/discord-orbs/</loc>
+  </url>
+  <url>
+    <loc>https://supertrio17.github.io/OrbMiner/ru/discord-orbs/</loc>
+  </url>
+  <url>
+    <loc>https://supertrio17.github.io/OrbMiner/orbsniper-to-orbminer/</loc>
+  </url>
+  <url>
+    <loc>https://supertrio17.github.io/OrbMiner/ru/orbsniper-to-orbminer/</loc>
+  </url>
 </urlset>
