@@ -26,7 +26,7 @@ app.setPath("userData", STABLE_USER_DATA);
 app.setPath("sessionData", STABLE_USER_DATA);
 if (process.platform === "win32") app.setAppUserModelId("com.supertrio17.orbminer");
 
-const VERSION = "1.8.7";
+const VERSION = "1.8.8";
 const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
 const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
 const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
