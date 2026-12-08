@@ -530,20 +530,19 @@ async function runEngine(opts) {
       "helper does not run the NSIS installer silently and wait for it");
     assert(main.includes("Launching updated OrbMiner."), "helper does not reopen the installed application");
   });
-  await check("legacy machine-wide shortcuts forward to the single per-user installation", () => {
+  await check("legacy machine-wide startup and shared shortcuts are retired without UAC", () => {
     const pkg = JSON.parse(read("package.json"));
     const nsi = read("build/installer.nsh");
     const main = read("main.js");
     assert(pkg.build.nsis.perMachine === false && pkg.build.nsis.allowElevation === false,
       "future releases must use a non-elevated per-user installation");
+    assert(nsi.includes("$COMMONPROGRAMS\\OrbMiner.lnk") && nsi.includes("$COMMONDESKTOP\\OrbMiner.lnk"),
+      "installer does not attempt to remove stale shared shortcuts without elevation");
     assert(nsi.includes("\\orbminer-updater"), "installer does not clear the abandoned updater staging folder");
-    assert(nsi.includes('!macro customInit'), "installer cleanup macro is missing");
-    assert(main.includes("function redirectLegacyMachineInstall()"),
-      "old Program Files shortcuts do not forward to the per-user copy");
-    assert(main.includes('path.join(localAppData, "Programs", "OrbMiner", "OrbMiner.exe")'),
-      "legacy forwarding does not target the stable LocalAppData installation");
-    assert(main.includes("Forwarding legacy machine-wide launch to per-user installation"),
-      "legacy forwarding is not recorded in diagnostics");
+    assert(main.includes("function cleanupLegacyStartupEntries()"),
+      "app does not clean old per-machine/portable startup registrations");
+    assert(main.includes('path: process.execPath'),
+      "the replacement startup registration does not target the per-user executable");
   });
   await check("old startup entries are cleaned by registry command and Startup-folder name", () => {
     const main = read("main.js");
