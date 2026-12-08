@@ -1,13 +1,13 @@
-; OrbMiner 1.8.7: one machine-wide application installation under Program Files.
-; Electron settings, caches and logs remain in the user's writable AppData profile.
+; OrbMiner 1.8.9: one per-user application installation without elevation.
+; Application binaries live in LocalAppData; settings and logs stay in AppData.
 !macro customInit
-  IfFileExists "$LOCALAPPDATA\Programs\OrbMiner\Uninstall OrbMiner.exe" 0 +3
-    ExecWait '"$LOCALAPPDATA\Programs\OrbMiner\Uninstall OrbMiner.exe" /S'
-    Sleep 500
+  ; Remove abandoned staging left by the earlier updater implementation.
   RMDir /r "$LOCALAPPDATA\orbminer-updater"
 !macroend
 
 !macro customInstall
+  ; Remove previous portable startup entries before the app recreates its one
+  ; stable OrbMiner entry, now pointing at the per-user executable.
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "OrbSniper"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "OrbMiner"
   Delete "$SMPROGRAMS\Startup\OrbSniper.lnk"
