@@ -1,6 +1,6 @@
 {
   "name": "orbminer",
-  "version": "1.8.6",
+  "version": "1.8.7",
   "description": "OrbMiner - Discord Quest and Orbs companion for Windows. Project: supertrio17.",
   "keywords": [
     "discord",
@@ -76,8 +76,8 @@
     "copyright": "Copyright © 2026 OrbMiner - supertrio17",
     "nsis": {
       "oneClick": true,
-      "perMachine": false,
-      "allowElevation": false,
+      "perMachine": true,
+      "allowElevation": true,
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,

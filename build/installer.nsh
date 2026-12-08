@@ -1,7 +1,12 @@
-; OrbMiner uses one per-user installation path. Remove startup entries created
-; by the old portable OrbSniper/OrbMiner builds so only the installed app can
-; start at Windows sign-in. The installed app recreates its own entry after
-; reading the migrated settings.json.
+; OrbMiner 1.8.7: one machine-wide application installation under Program Files.
+; Electron settings, caches and logs remain in the user's writable AppData profile.
+!macro customInit
+  IfFileExists "$LOCALAPPDATA\Programs\OrbMiner\Uninstall OrbMiner.exe" 0 +3
+    ExecWait '"$LOCALAPPDATA\Programs\OrbMiner\Uninstall OrbMiner.exe" /S'
+    Sleep 500
+  RMDir /r "$LOCALAPPDATA\orbminer-updater"
+!macroend
+
 !macro customInstall
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "OrbSniper"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "OrbMiner"
