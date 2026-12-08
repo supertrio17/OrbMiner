@@ -21,3 +21,22 @@
 .tiny-orb{background:none;box-shadow:none;object-fit:contain}
 .how-credit{margin-top:16px!important;color:#8792a3;font-size:10px;line-height:1.7}
 .how-credit a{color:var(--amber);text-decoration:underline;text-underline-offset:3px}
+
+/* Latest-release identity and live metadata */
+.version-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(255,188,97,.22);border-radius:999px;color:var(--amber);background:rgba(255,188,97,.07);font:750 10px/1 var(--font);letter-spacing:.02em;white-space:nowrap}
+.version-chip:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(132,216,176,.6)}
+.version-inline{padding:3px 7px;border:1px solid rgba(255,188,97,.2);border-radius:7px;color:#ffd18a;background:rgba(255,188,97,.08);font-size:.88em;letter-spacing:0}
+.release-meta{display:flex;align-items:center;flex-wrap:wrap;gap:9px 13px;margin-top:14px;color:#8490a1;font-size:10px;font-weight:550}
+.release-meta b{color:#f1c47f;font-weight:800}
+.release-meta a{color:#c5cedb;text-decoration:underline;text-decoration-color:rgba(255,255,255,.23);text-underline-offset:3px}
+.release-live{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(132,216,176,.6)}
+.release-meta [data-release-date]{color:#778395}
+.screens-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:15px}
+.screen-card{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.screen-card:hover{transform:translateY(-5px);border-color:rgba(255,188,97,.3);box-shadow:0 20px 45px rgba(0,0,0,.2)}
+.screen-image{position:relative;background:linear-gradient(145deg,#111722,#07090d)}
+.screen-image img{width:100%;height:auto;aspect-ratio:1.06;object-fit:cover}
+.screen-card figcaption{min-height:70px}
+@media(max-width:1000px){.screens-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.screen-card:last-child{grid-column:1/-1;max-width:calc(50% - 8px);width:100%;justify-self:center}}
+@media(max-width:760px){.version-chip{font-size:9px;padding:6px 8px}.release-meta{gap:8px 10px}.screens-grid{grid-template-columns:1fr}.screen-card:last-child{grid-column:auto;max-width:none}.screen-image img{aspect-ratio:1.06}}
+@media(max-width:430px){.release-meta{font-size:9px}}
