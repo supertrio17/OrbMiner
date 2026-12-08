@@ -1,5 +1,5 @@
 /*!
- * OrbMiner v1.8.7 - Discord Quest and Orbs companion
+ * OrbMiner v1.8.9 - Discord Quest and Orbs companion
  * Copyright (c) 2026 OrbMiner - supertrio17
  * Licensed under MIT.
  */
@@ -26,7 +26,7 @@ app.setPath("userData", STABLE_USER_DATA);
 app.setPath("sessionData", STABLE_USER_DATA);
 if (process.platform === "win32") app.setAppUserModelId("com.supertrio17.orbminer");
 
-const VERSION = "1.8.8";
+const VERSION = "1.8.9";
 const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
 const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
 const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
@@ -556,69 +556,119 @@ function startInstallerAfterExit(installerPath) {
   if (process.platform !== "win32" || !app.isPackaged) {
     throw new Error("The in-place installer updater is available only in the installed Windows build.");
   }
-  const systemRoot = process.env.SystemRoot || "C:\\Windows";
-  const commandProcessor = process.env.ComSpec || path.join(systemRoot, "System32", "cmd.exe");
-  if (!fs.existsSync(commandProcessor)) throw new Error("Windows Command Prompt was not found.");
 
-  const helper = path.join(path.dirname(installerPath), "install-update.cmd");
+  const localAppData = process.env.LOCALAPPDATA;
+  if (!localAppData) throw new Error("Windows did not provide the Local AppData directory.");
+  const targetExe = path.join(localAppData, "Programs", "OrbMiner", "OrbMiner.exe");
+  const fallbackExe = process.execPath;
+  const windowsDir = process.env.WINDIR || process.env.SystemRoot || "C:\\Windows";
+  const scriptHost = path.join(windowsDir, "System32", "wscript.exe");
+  if (!fs.existsSync(scriptHost)) throw new Error("Windows Script Host (wscript.exe) was not found.");
+
+  const helper = path.join(path.dirname(installerPath), "install-update.vbs");
   const log = path.join(path.dirname(installerPath), "install-update.log");
   const launchLog = path.join(path.dirname(installerPath), "install-update-launch.log");
   const writeLaunchLog = (message) => {
     fs.appendFileSync(launchLog, "[" + new Date().toISOString() + "] " + message + "\r\n", "utf8");
   };
-  const cmdValue = (value) => String(value).replace(/"/g, '""');
+  const vbString = (value) => '"' + String(value).replace(/"/g, '""') + '"';
   const script = [
-    "@echo off",
-    "chcp 65001 >nul",
-    "setlocal DisableDelayedExpansion",
-    'set "UPDATE_LOG=' + cmdValue(log) + '"',
-    'set "INSTALLER=' + cmdValue(installerPath) + '"',
-    'set "ORBMINER_PID=' + process.pid + '"',
-    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] Updater helper started.',
-    "set /a WAIT_COUNT=0",
-    ":waitForOrbMiner",
-    'tasklist /FI "PID eq %ORBMINER_PID%" /NH | findstr /C:"%ORBMINER_PID%" >nul',
-    "if errorlevel 1 goto appExited",
-    "set /a WAIT_COUNT+=1",
-    "if %WAIT_COUNT% GEQ 120 goto appTimeout",
-    "timeout /t 1 /nobreak >nul",
-    "goto waitForOrbMiner",
-    ":appTimeout",
-    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] ERROR: Timed out waiting for OrbMiner to exit.',
-    "exit /b 1",
-    ":appExited",
-    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] OrbMiner process exited.',
-    'if not exist "%INSTALLER%" goto installerMissing',
-    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] Starting NSIS installer silently; Windows may request administrator approval.',
-    'start "" /wait "%INSTALLER%" /S',
-    'set "INSTALLER_EXIT=%ERRORLEVEL%"',
-    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] Installer exit code: %INSTALLER_EXIT%',
-    'if not "%INSTALLER_EXIT%"=="0" goto installerFailed',
-    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] Installer completed successfully.',
-    'del /q "%INSTALLER%" >nul 2>&1',
-    "exit /b 0",
-    ":installerMissing",
-    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] ERROR: Downloaded installer is missing.',
-    "exit /b 1",
-    ":installerFailed",
-    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] ERROR: Installer failed or elevation was cancelled.',
-    "exit /b 1"
+    "Option Explicit",
+    "Dim fso, shell, wmi, processes, waitCount, installerPath, targetExe, fallbackExe, logPath, exitCode",
+    "On Error Resume Next",
+    "installerPath = " + vbString(installerPath),
+    "targetExe = " + vbString(targetExe),
+    "fallbackExe = " + vbString(fallbackExe),
+    "logPath = " + vbString(log),
+    "Set fso = CreateObject(\\"Scripting.FileSystemObject\\")",
+    "Set shell = CreateObject(\\"WScript.Shell\\")",
+    "WriteLog \\"Updater helper started.\\"",
+    "Err.Clear",
+    "Set wmi = GetObject(\\"winmgmts:\\\\\\\\.\\\\root\\\\cimv2\\")",
+    "If Err.Number <> 0 Then",
+    "  WriteLog \\"ERROR: Windows could not query the OrbMiner process.\\"",
+    "  LaunchFallback",
+    "  WScript.Quit 2",
+    "End If",
+    "waitCount = 0",
+    "Do",
+    "  Err.Clear",
+    "  Set processes = wmi.ExecQuery(\\"SELECT ProcessId FROM Win32_Process WHERE ProcessId = " + process.pid + "\\")",
+    "  If Err.Number <> 0 Then",
+    "    WriteLog \\"ERROR: Could not check whether OrbMiner has exited.\\"",
+    "    LaunchFallback",
+    "    WScript.Quit 3",
+    "  End If",
+    "  If processes.Count = 0 Then Exit Do",
+    "  waitCount = waitCount + 1",
+    "  If waitCount >= 240 Then",
+    "    WriteLog \\"ERROR: Timed out waiting for OrbMiner to exit.\\"",
+    "    LaunchFallback",
+    "    WScript.Quit 4",
+    "  End If",
+    "  WScript.Sleep 500",
+    "Loop",
+    "WriteLog \\"OrbMiner process exited. Running the installer silently.\\"",
+    "Err.Clear",
+    "exitCode = shell.Run(Quote(installerPath) & \\" /S\\", 0, True)",
+    "If Err.Number <> 0 Then",
+    "  WriteLog \\"ERROR: Could not start the installer: \\" & CStr(Err.Number)",
+    "  LaunchFallback",
+    "  WScript.Quit 5",
+    "End If",
+    "WriteLog \\"Installer exit code: \\" & CStr(exitCode)",
+    "If exitCode <> 0 Then",
+    "  WriteLog \\"ERROR: Installer failed.\\"",
+    "  LaunchFallback",
+    "  WScript.Quit exitCode",
+    "End If",
+    "If Not fso.FileExists(targetExe) Then",
+    "  WriteLog \\"ERROR: Updated OrbMiner.exe was not found in the per-user install directory.\\"",
+    "  LaunchFallback",
+    "  WScript.Quit 6",
+    "End If",
+    "WriteLog \\"Installer completed. Reopening OrbMiner.\\"",
+    "shell.Run Quote(targetExe), 0, False",
+    "WriteLog \\"Relaunch requested.\\"",
+    "Sub WriteLog(message)",
+    "  On Error Resume Next",
+    "  Dim stream",
+    "  Set stream = fso.OpenTextFile(logPath, 8, True, 0)",
+    "  If Err.Number = 0 Then",
+    "    stream.WriteLine CStr(Now) & \\" \\" & CStr(message)",
+    "    stream.Close",
+    "  End If",
+    "  Err.Clear",
+    "End Sub",
+    "Function Quote(value)",
+    "  Quote = Chr(34) & Replace(CStr(value), Chr(34), Chr(34) & Chr(34)) & Chr(34)",
+    "End Function",
+    "Sub LaunchFallback()",
+    "  On Error Resume Next",
+    "  If fso.FileExists(fallbackExe) Then",
+    "    shell.Run Quote(fallbackExe), 0, False",
+    "  ElseIf fso.FileExists(targetExe) Then",
+    "    shell.Run Quote(targetExe), 0, False",
+    "  End If",
+    "End Sub"
   ].join("\r\n");
 
-  fs.writeFileSync(helper, script, "utf8");
-  try { fs.rmSync(path.join(path.dirname(installerPath), "install-update.ps1"), { force: true }); } catch (_) {}
-  updateDiagnostic("Command helper handoff prepared", {
-    helper: path.basename(helper), installer: path.basename(installerPath), pid: process.pid
+  // UTF-16LE preserves non-ASCII profile names in Windows Script Host.
+  fs.writeFileSync(helper, "\uFEFF" + script, "utf16le");
+  updateDiagnostic("Hidden updater handoff prepared", {
+    helper: path.basename(helper),
+    installer: path.basename(installerPath),
+    target: path.basename(targetExe),
+    pid: process.pid
   });
   fs.rmSync(log, { force: true });
   fs.writeFileSync(launchLog,
-    "[" + new Date().toISOString() + "] Preparing Windows command helper.\r\n", "utf8");
+    "[" + new Date().toISOString() + "] Preparing hidden Windows Script Host helper.\r\n", "utf8");
 
-  // cmd.exe starts the detached .cmd helper and normally exits with code 0.
-  // That exit is not a helper failure; only the helper's log marker confirms startup.
-  const command = 'start "" /b "' + cmdValue(helper) + '"';
-  const child = spawn(commandProcessor, ["/d", "/s", "/c", command], {
-    detached: true, windowsHide: true, stdio: "ignore", windowsVerbatimArguments: true
+  // wscript.exe runs the helper without creating a visible console window.
+  // The per-user NSIS installer writes under LocalAppData and does not need UAC.
+  const child = spawn(scriptHost, ["//B", "//NoLogo", helper], {
+    detached: true, windowsHide: true, stdio: "ignore"
   });
 
   let helperConfirmed = false;
@@ -630,10 +680,10 @@ function startInstallerAfterExit(installerPath) {
     if (startupPoll) clearInterval(startupPoll);
     updateInstallInProgress = false;
     try { writeLaunchLog("ERROR: " + error.message); } catch (_) {}
-    updateDiagnostic("Command helper startup failed", { message: String(error && error.message || error) });
+    updateDiagnostic("Hidden updater helper startup failed", { message: String(error && error.message || error) });
     send("app:update-status", {
       stage: "error",
-      message: "The update helper did not start correctly: " + error.message +
+      message: "The hidden update helper did not start correctly: " + error.message +
         ". See install-update-launch.log and install-update.log in the updates folder."
     });
     try { child.kill(); } catch (_) {}
@@ -641,7 +691,7 @@ function startInstallerAfterExit(installerPath) {
 
   child.once("error", failStartup);
   child.once("spawn", () => {
-    try { writeLaunchLog("Windows started the helper launcher; waiting for the script startup marker."); } catch (_) {}
+    try { writeLaunchLog("Windows Script Host started; waiting for the helper startup marker."); } catch (_) {}
     const startedAt = Date.now();
     startupPoll = setInterval(() => {
       let helperLog = "";
@@ -649,8 +699,8 @@ function startInstallerAfterExit(installerPath) {
       if (helperLog.includes("Updater helper started.")) {
         helperConfirmed = true;
         clearInterval(startupPoll);
-        try { writeLaunchLog("Command helper confirmed startup; closing OrbMiner for installation."); } catch (_) {}
-        updateDiagnostic("Command helper confirmed startup; closing OrbMiner.");
+        try { writeLaunchLog("Hidden helper confirmed startup; closing OrbMiner for installation."); } catch (_) {}
+        updateDiagnostic("Hidden helper confirmed startup; closing OrbMiner.");
         send("app:update-status", { stage: "installing" });
         updateInstallInProgress = true;
         isQuitting = true;
@@ -659,14 +709,13 @@ function startInstallerAfterExit(installerPath) {
         if (tray) { try { tray.destroy(); } catch (_) { tray = null; } }
         app.quit();
       } else if (Date.now() - startedAt > 15000) {
-        failStartup(new Error("Windows started the helper launcher but no script startup marker appeared within 15 seconds."));
+        failStartup(new Error("Windows Script Host started but no helper startup marker appeared within 15 seconds."));
       }
     }, 100);
   });
   child.once("exit", (code, signal) => {
-    // A successful cmd.exe exit is expected after it detaches the helper.
-    if (!helperConfirmed && !failed && (code !== 0 || signal)) {
-      failStartup(new Error("The helper launcher exited before confirmation (code " + code +
+    if (!helperConfirmed && !failed) {
+      failStartup(new Error("The hidden helper exited before confirmation (code " + code +
         ", signal " + (signal || "none") + ")."));
     }
   });
@@ -1508,10 +1557,13 @@ function createWindow() {
   if (!win.isVisible() && appSettings.minimizeToTray) ensureTray();
 }
 
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
-  app.quit();
-} else {
+function startNormalApplication() {
+  const gotLock = app.requestSingleInstanceLock();
+  if (!gotLock) {
+    app.quit();
+    return;
+  }
+
   app.on("second-instance", () => showMainWindow());
   app.whenReady().then(() => {
     migrateLegacyUserData();
@@ -1532,3 +1584,38 @@ if (!gotLock) {
     if (!appSettings.minimizeToTray) app.quit();
   });
 }
+
+function redirectLegacyMachineInstall() {
+  if (process.platform !== "win32" || !app.isPackaged || !process.env.LOCALAPPDATA) return false;
+
+  const currentExecutable = path.resolve(process.execPath).toLowerCase();
+  const perUserExecutable = path.join(process.env.LOCALAPPDATA, "Programs", "OrbMiner", "OrbMiner.exe");
+  if (!fs.existsSync(perUserExecutable) || currentExecutable === path.resolve(perUserExecutable).toLowerCase()) return false;
+
+  const programFilesRoots = [
+    process.env.ProgramFiles,
+    process.env["ProgramFiles(x86)"],
+    process.env.ProgramW6432
+  ].filter(Boolean).map((root) => path.resolve(root).toLowerCase() + path.sep);
+  const isLegacyMachineInstall = programFilesRoots.some((root) => currentExecutable.startsWith(root));
+  if (!isLegacyMachineInstall) return false;
+
+  // The 1.8.8 machine-wide copy is left untouched because deleting Program Files
+  // requires administrator approval. Old shortcuts/startup entries transparently
+  // hand off to the new current-user install instead of running stale code.
+  const child = spawn(perUserExecutable, process.argv.slice(1), {
+    detached: true, windowsHide: true, stdio: "ignore"
+  });
+  child.once("spawn", () => app.quit());
+  child.once("error", (error) => {
+    try {
+      fs.appendFileSync(path.join(STABLE_USER_DATA, "legacy-install-redirect.log"),
+        "[" + new Date().toISOString() + "] " + String(error && error.message || error) + "\r\n", "utf8");
+    } catch (_) {}
+    startNormalApplication();
+  });
+  child.unref();
+  return true;
+}
+
+if (!redirectLegacyMachineInstall()) startNormalApplication();
