@@ -481,14 +481,14 @@ async function runEngine(opts) {
   });
 
   console.log("\\ninstalled Windows release and update flow");
-  await check("release build is an installed per-machine NSIS package, not portable", () => {
+  await check("release build is a per-user NSIS package, not portable", () => {
     const pkg = JSON.parse(read("package.json"));
     const targets = pkg.build.win.target.map((t) => typeof t === "string" ? t : t.target);
     assert(targets.includes("nsis"), "the Windows installer target is missing");
     assert(!targets.includes("portable") && !pkg.build.portable, "portable target is still enabled");
-    assert(pkg.build.nsis.oneClick === true && pkg.build.nsis.perMachine === true,
-      "the app must install machine-wide under Program Files");
-    assert(pkg.build.nsis.allowElevation === true, "machine-wide installer must support UAC elevation");
+    assert(pkg.build.nsis.oneClick === true && pkg.build.nsis.perMachine === false,
+      "the app must install per-user under LocalAppData");
+    assert(pkg.build.nsis.allowElevation === false, "per-user installation must not request UAC elevation");
     assert(pkg.build.nsis.deleteAppDataOnUninstall === false, "updating/uninstalling may delete user settings");
     assert(pkg.build.nsis.include === "build/installer.nsh", "legacy startup cleanup macro is not included");
     assert(pkg.build.nsis.artifactName === "OrbMiner-Setup-${version}.${ext}", "installer asset name does not match the updater");
@@ -513,29 +513,37 @@ async function runEngine(opts) {
     assert(main.includes('"OrbSniper", "orbsniper", "orbminer"'), "legacy profile locations are not migrated");
     assert(main.includes('["settings.json", "port.json"]'), "preferences/remembered Discord port are not migrated");
   });
-  await check("installer handoff uses a detached command helper and ignores expected launcher exit code 0", () => {
+  await check("installer handoff uses a hidden Windows Script Host helper and reopens OrbMiner", () => {
     const main = read("main.js");
-    assert(main.includes('const helper = path.join(path.dirname(installerPath), "install-update.cmd")'),
-      "updater does not create a native command helper");
-    assert(main.includes('child.once("spawn"'), "app does not wait for Windows to spawn the helper launcher");
-    assert(main.includes('helperLog.includes("Updater helper started.")'), "app does not wait for the helper script's own startup marker");
+    assert(main.includes('const helper = path.join(path.dirname(installerPath), "install-update.vbs")'),
+      "updater does not create a VBScript helper");
+    assert(main.includes('path.join(systemRoot, "System32", "wscript.exe")'),
+      "updater does not use the hidden Windows Script Host");
+    assert(main.includes('["//B", "//Nologo", helper]'), "updater does not start WScript without a console");
+    assert(main.includes('helperLog.includes("Updater helper started.")'), "app does not wait for the helper startup marker");
     assert(main.includes("install-update-launch.log"), "updater launch attempts are not independently logged");
-    assert(main.includes("no script startup marker appeared within 15 seconds"), "updater has no startup-handshake timeout");
+    assert(main.includes("no startup marker appeared within 15 seconds"), "updater has no startup-handshake timeout");
     assert(main.includes('child.once("error"'), "helper startup failures are not surfaced");
-    assert(main.includes('(code !== 0 || signal)'), "a normal cmd.exe exit code 0 is incorrectly treated as a helper failure");
-    assert(main.includes('start "" /wait "%INSTALLER%" /S'), "helper does not wait for the NSIS installer");
-    assert(main.includes("Timed out waiting for OrbMiner to exit."), "helper has no process-exit timeout");
-    assert(main.includes("Installer exit code: %INSTALLER_EXIT%"), "installer exit code is not recorded");
+    assert(main.includes("windowsHide: true"), "the helper process is not hidden");
+    assert(main.includes("wmi.ExecQuery"), "helper does not wait for the OrbMiner process to exit");
+    assert(main.includes("shell.Run(") && main.includes(", 0, True)"),
+      "helper does not run the NSIS installer silently and wait for it");
+    assert(main.includes("Launching updated OrbMiner."), "helper does not reopen the installed application");
   });
-  await check("one machine-wide install and old per-user installation cleanup are configured", () => {
+  await check("legacy machine-wide shortcuts forward to the single per-user installation", () => {
     const pkg = JSON.parse(read("package.json"));
     const nsi = read("build/installer.nsh");
-    assert(pkg.build.nsis.perMachine === true && pkg.build.nsis.allowElevation === true,
-      "NSIS is not configured for an elevated per-machine Program Files installation");
-    assert(nsi.includes('\\Programs\\OrbMiner\\Uninstall OrbMiner.exe'),
-      "installer does not remove the old per-user OrbMiner installation");
-    assert(nsi.includes('\\orbminer-updater'), "installer does not clear the abandoned updater staging folder");
-    assert(nsi.includes('!macro customInit'), "legacy cleanup does not run before installation");
+    const main = read("main.js");
+    assert(pkg.build.nsis.perMachine === false && pkg.build.nsis.allowElevation === false,
+      "future releases must use a non-elevated per-user installation");
+    assert(nsi.includes("\\orbminer-updater"), "installer does not clear the abandoned updater staging folder");
+    assert(nsi.includes('!macro customInit'), "installer cleanup macro is missing");
+    assert(main.includes("function redirectLegacyMachineInstall()"),
+      "old Program Files shortcuts do not forward to the per-user copy");
+    assert(main.includes('path.join(localAppData, "Programs", "OrbMiner", "OrbMiner.exe")'),
+      "legacy forwarding does not target the stable LocalAppData installation");
+    assert(main.includes("Forwarding legacy machine-wide launch to per-user installation"),
+      "legacy forwarding is not recorded in diagnostics");
   });
   await check("old startup entries are cleaned by registry command and Startup-folder name", () => {
     const main = read("main.js");
@@ -588,15 +596,16 @@ async function runEngine(opts) {
     assert(digestContext.checksumTextSha256("not a checksum") === null,
       "invalid checksum sidecar was accepted");
   });
-  await check("update installer is downloaded, SHA-256 verified, and installed after exit", () => {
+  await check("update installer is SHA-256 verified, installed invisibly after exit, and reopened", () => {
     const main = read("main.js");
     const flow = read(".github/workflows/release.yml");
     assert(main.includes("MAX_UPDATE_INSTALLER_BYTES"), "installer download has no size limit");
     assert(main.includes("crypto.timingSafeEqual") && main.includes("crypto.createHash(\"sha256\")"),
       "installer checksum verification is missing");
-    assert(main.includes('tasklist /FI "PID eq %ORBMINER_PID%"'), "update helper does not wait for the app process to exit");
-    assert(main.includes('start "" /wait "%INSTALLER%" /S'),
-      "update helper does not run the installer silently");
+    assert(main.includes('install-update.vbs'), "update helper is not a VBScript file");
+    assert(main.includes("wmi.ExecQuery"), "hidden helper does not wait for the app process to exit");
+    assert(main.includes(", 0, True)"), "helper does not run installer invisibly and wait");
+    assert(main.includes("Launching updated OrbMiner."), "updated app is not reopened after setup");
     assert(flow.includes("Get-FileHash -Algorithm SHA256"), "release workflow does not publish the checksum sidecar");
     assert(flow.includes("gh release create"), "release workflow does not publish an installer release");
   });
