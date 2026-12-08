@@ -488,7 +488,7 @@ async function runEngine(opts) {
     assert(!targets.includes("portable") && !pkg.build.portable, "portable target is still enabled");
     assert(pkg.build.nsis.oneClick === true && pkg.build.nsis.perMachine === false,
       "the app must install for the current user under LocalAppData");
-    assert(pkg.build.nsis.allowElevation === false, "per-user installer must not request elevation");
+    assert(pkg.build.nsis.allowElevation === true, "installer must allow one-time elevated removal of the old Program Files copy");
     assert(pkg.build.nsis.deleteAppDataOnUninstall === false, "updating/uninstalling may delete user settings");
     assert(pkg.build.nsis.include === "build/installer.nsh", "legacy startup cleanup macro is not included");
     assert(pkg.build.nsis.artifactName === "OrbMiner-Setup-${version}.${ext}", "installer asset name does not match the updater");
@@ -567,12 +567,26 @@ async function runEngine(opts) {
   await check("one per-user install and old per-user installation cleanup are configured", () => {
     const pkg = JSON.parse(read("package.json"));
     const nsi = read("build/installer.nsh");
-    assert(pkg.build.nsis.perMachine === false && pkg.build.nsis.allowElevation === false,
-      "NSIS must never request elevation for the per-user install");
+    assert(pkg.build.nsis.perMachine === false && pkg.build.nsis.allowElevation === true,
+      "NSIS must remain per-user while allowing one-time legacy Program Files cleanup");
     assert(nsi.includes('\\Programs\\OrbMiner\\Uninstall OrbMiner.exe'),
       "installer does not remove the previous per-user OrbMiner installation");
     assert(nsi.includes('\\orbminer-updater'), "installer does not clear the abandoned updater staging folder");
     assert(nsi.includes('!macro customInit'), "legacy cleanup does not run before installation");
+  });
+  await check("v1.8.8 machine-wide Program Files copy is removed before installing the per-user update", () => {
+    const nsi = read("build/installer.nsh");
+    assert(nsi.includes('Push "$PROGRAMFILES64\\OrbMiner"') &&
+      nsi.includes('Push "$PROGRAMFILES32\\OrbMiner"'),
+      "installer does not check both legacy Program Files locations");
+    assert(nsi.includes("Function RemoveLegacyMachineInstall"),
+      "installer has no legacy machine-install cleanup function");
+    assert(nsi.includes('ExecShellWait "runas" "$R9\\Uninstall OrbMiner.exe" "/S" SW_HIDE'),
+      "legacy uninstaller is not launched hidden with Windows elevation");
+    assert(nsi.includes('IfFileExists "$R9\\OrbMiner.exe" legacy_machine_uninstall_failed legacy_machine_done'),
+      "installer does not verify that the old executable was removed");
+    assert(nsi.includes("SetErrorLevel 2") && nsi.includes("Abort"),
+      "installer does not stop if the old machine-wide executable cannot be removed");
   });
 
   await check("old startup entries are cleaned by registry command and Startup-folder name", () => {
