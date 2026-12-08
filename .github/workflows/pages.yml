@@ -6,6 +6,8 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/pages.yml"
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -29,6 +31,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Import the latest published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/releases/latest" \
+            --jq '{tag_name, name, html_url, published_at, installer_url: ([.assets[] | select(.name | test("^OrbMiner-Setup-.+\\.exe$")) | .browser_download_url][0] // .html_url)}' \
+            > docs/release.json
+          jq -e '.tag_name and .html_url' docs/release.json > /dev/null
+          echo "Website release data: $(jq -r .tag_name docs/release.json)"
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website
