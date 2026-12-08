@@ -1585,37 +1585,4 @@ function startNormalApplication() {
   });
 }
 
-function redirectLegacyMachineInstall() {
-  if (process.platform !== "win32" || !app.isPackaged || !process.env.LOCALAPPDATA) return false;
-
-  const currentExecutable = path.resolve(process.execPath).toLowerCase();
-  const perUserExecutable = path.join(process.env.LOCALAPPDATA, "Programs", "OrbMiner", "OrbMiner.exe");
-  if (!fs.existsSync(perUserExecutable) || currentExecutable === path.resolve(perUserExecutable).toLowerCase()) return false;
-
-  const programFilesRoots = [
-    process.env.ProgramFiles,
-    process.env["ProgramFiles(x86)"],
-    process.env.ProgramW6432
-  ].filter(Boolean).map((root) => path.resolve(root).toLowerCase() + path.sep);
-  const isLegacyMachineInstall = programFilesRoots.some((root) => currentExecutable.startsWith(root));
-  if (!isLegacyMachineInstall) return false;
-
-  // The 1.8.8 machine-wide copy is left untouched because deleting Program Files
-  // requires administrator approval. Old shortcuts/startup entries transparently
-  // hand off to the new current-user install instead of running stale code.
-  const child = spawn(perUserExecutable, process.argv.slice(1), {
-    detached: true, windowsHide: true, stdio: "ignore"
-  });
-  child.once("spawn", () => app.quit());
-  child.once("error", (error) => {
-    try {
-      fs.appendFileSync(path.join(STABLE_USER_DATA, "legacy-install-redirect.log"),
-        "[" + new Date().toISOString() + "] " + String(error && error.message || error) + "\r\n", "utf8");
-    } catch (_) {}
-    startNormalApplication();
-  });
-  child.unref();
-  return true;
-}
-
-if (!redirectLegacyMachineInstall()) startNormalApplication();
+startNormalApplication();
