@@ -57,7 +57,7 @@ OrbMiner is an independent Windows companion inspired by the original OrbSniper 
 
 ## Install
 
-Download **OrbMiner-Setup-1.8.1.exe** from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. It installs one machine-wide copy under `C:\\Program Files\\OrbMiner` and requests administrator approval through Windows UAC. Settings, logs and Chromium session data stay together in `%APPDATA%\\OrbMiner` because Program Files is not writable by standard users.
+Download the latest **OrbMiner-Setup** installer from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. It installs one machine-wide copy under `C:\\Program Files\\OrbMiner` and requests administrator approval through Windows UAC. Settings, logs and Chromium session data stay together in `%APPDATA%\\OrbMiner` because Program Files is not writable by standard users.
 
 ### Moving from an older portable copy
 
