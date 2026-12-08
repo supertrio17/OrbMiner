@@ -1,14 +1,19 @@
 {
   "name": "orbminer",
   "version": "1.8.12",
-  "description": "OrbMiner - Discord Quest and Orbs companion for Windows. Project: supertrio17.",
+  "description": "Free, open-source Windows companion for managing supported Discord Quests and Discord Orbs rewards. Orb-aware quest queue, session monitoring and SHA-256-verified updates.",
   "keywords": [
     "discord",
-    "quests",
-    "orbs",
+    "discord-quests",
+    "discord-orbs",
+    "orb-rewards",
+    "orb-farming",
+    "quest-manager",
+    "quest-automation",
+    "windows",
     "electron",
-    "automation",
-    "farming"
+    "open-source",
+    "orbminer"
   ],
   "homepage": "https://supertrio17.github.io/OrbMiner/",
   "repository": {

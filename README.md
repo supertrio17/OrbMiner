@@ -10,6 +10,10 @@ Organize the queue, monitor the session, and stay in control of updates.</p>
   &nbsp;·&nbsp;
   <a href="https://supertrio17.github.io/OrbMiner/">Project website</a>
   &nbsp;·&nbsp;
+  <a href="https://supertrio17.github.io/OrbMiner/discord-quests/">Discord Quests guide</a>
+  &nbsp;·&nbsp;
+  <a href="https://supertrio17.github.io/OrbMiner/discord-orbs/">Discord Orbs guide</a>
+  &nbsp;·&nbsp;
   <a href="SECURITY.md">Security notes</a>
   &nbsp;·&nbsp;
   <a href="README.ru.md">Русская версия</a>
