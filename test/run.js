@@ -513,20 +513,45 @@ async function runEngine(opts) {
     assert(main.includes('"OrbSniper", "orbsniper", "orbminer"'), "legacy profile locations are not migrated");
     assert(main.includes('["settings.json", "port.json"]'), "preferences/remembered Discord port are not migrated");
   });
-  await check("installer handoff is confirmed and leaves a diagnostic log", () => {
+  await check("installer handoff uses a detached command helper and ignores expected launcher exit code 0", () => {
     const main = read("main.js");
-    assert(main.includes('const log = path.join(path.dirname(installerPath), "install-update.log")'),
-      "updater does not create a persistent installer log");
-    assert(main.includes('child.once("spawn"'), "app does not wait for Windows to spawn the helper");
-    assert(main.includes('helperLog.includes("Updater helper started.")'), "app does not wait for the PowerShell script to confirm it actually started");
+    assert(main.includes('const helper = path.join(path.dirname(installerPath), "install-update.cmd")'),
+      "updater does not create a native command helper");
+    assert(main.includes('child.once("spawn"'), "app does not wait for Windows to spawn the helper launcher");
+    assert(main.includes('helperLog.includes("Updater helper started.")'), "app does not wait for the helper script's own startup marker");
     assert(main.includes("install-update-launch.log"), "updater launch attempts are not independently logged");
-    assert(main.includes("did not write its startup confirmation within 15 seconds"), "updater has no startup-handshake timeout");
+    assert(main.includes("no script startup marker appeared within 15 seconds"), "updater has no startup-handshake timeout");
     assert(main.includes('child.once("error"'), "helper startup failures are not surfaced");
-    assert(main.includes('fs.writeFileSync(helper, "\\uFEFF" + script, "utf8")'),
-      "PowerShell helper is not written with a UTF-8 BOM for non-ASCII Windows profile paths");
-    assert(main.includes("Add-Content -LiteralPath $log"), "PowerShell helper does not persist its progress");
-    assert(main.includes("Installer exit code:"), "installer exit code is not recorded");
+    assert(main.includes('(code !== 0 || signal)'), "a normal cmd.exe exit code 0 is incorrectly treated as a helper failure");
+    assert(main.includes('start "" /wait "%INSTALLER%" /S'), "helper does not wait for the NSIS installer");
     assert(main.includes("Timed out waiting for OrbMiner to exit."), "helper has no process-exit timeout");
+    assert(main.includes("Installer exit code: %INSTALLER_EXIT%"), "installer exit code is not recorded");
+  });
+  await check("one machine-wide install and old per-user installation cleanup are configured", () => {
+    const pkg = JSON.parse(read("package.json"));
+    const nsi = read("build/installer.nsh");
+    assert(pkg.build.nsis.perMachine === true && pkg.build.nsis.allowElevation === true,
+      "NSIS is not configured for an elevated per-machine Program Files installation");
+    assert(nsi.includes('\\\\Programs\\\\OrbMiner\\\\Uninstall OrbMiner.exe'),
+      "installer does not remove the old per-user OrbMiner installation");
+    assert(nsi.includes('\\\\orbminer-updater'), "installer does not clear the abandoned updater staging folder");
+    assert(nsi.includes('!macro customInit'), "legacy cleanup does not run before installation");
+  });
+  await check("old startup entries are cleaned by registry command and Startup-folder name", () => {
+    const main = read("main.js");
+    assert(main.includes("function cleanupLegacyStartupEntries()"), "no broad legacy startup cleanup");
+    assert(main.includes('execFileSync("reg.exe", ["query", runKey]'), "does not enumerate old Run entries");
+    assert(main.includes('execFileSync("reg.exe", ["delete", runKey, "/v", valueName, "/f"]'),
+      "does not remove matching legacy Run values");
+    assert(main.includes("readdirSync(startupDirectory)"), "does not inspect Startup-folder shortcuts");
+    assert(main.includes('name: "OrbMiner"') && main.includes('path: process.execPath'),
+      "the single remaining startup entry does not target the current executable");
+  });
+  await check("settings and Chromium session data use one stable writable profile", () => {
+    const main = read("main.js");
+    assert(main.includes('path.join(app.getPath("appData"), "OrbMiner")'), "no stable OrbMiner user-data location");
+    assert(main.includes('app.setPath("sessionData", STABLE_USER_DATA)'), "Chromium session/cache data is not co-located");
+    assert(main.includes('process.env.LOCALAPPDATA'), "legacy LocalAppData settings are not migrated");
   });
   await check("updater records diagnostics before checksum verification and prefers GitHub asset digest", () => {
     const main = read("main.js");
