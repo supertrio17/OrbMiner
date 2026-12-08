@@ -95,6 +95,36 @@ function migrateLegacyUserData() {
     }
   }
 }
+function cleanupLegacyRuntimeFolders() {
+  const roots = [app.getPath("appData"), process.env.LOCALAPPDATA].filter(Boolean);
+  const profileNames = ["OrbMiner", "orbminer", "OrbSniper", "orbsniper"];
+  const stable = path.resolve(STABLE_USER_DATA).toLowerCase();
+  const isPackagedRuntime = (directory) =>
+    fs.existsSync(path.join(directory, "OrbMiner.exe")) &&
+    fs.existsSync(path.join(directory, "resources", "app.asar"));
+
+  for (const base of roots) {
+    for (const name of profileNames) {
+      const directory = path.join(base, name);
+      if (!fs.existsSync(directory)) continue;
+      const isStableProfile = path.resolve(directory).toLowerCase() === stable;
+      if (!isStableProfile && isPackagedRuntime(directory)) {
+        try { fs.rmSync(directory, { recursive: true, force: true }); } catch (_) {}
+        continue;
+      }
+      // Old Squirrel/portable runtimes used versioned app-* subdirectories.
+      try {
+        for (const child of fs.readdirSync(directory)) {
+          if (!/^app-\d+(?:\.\d+)+$/i.test(child)) continue;
+          const runtime = path.join(directory, child);
+          if (isPackagedRuntime(runtime)) {
+            try { fs.rmSync(runtime, { recursive: true, force: true }); } catch (_) {}
+          }
+        }
+      } catch (_) {}
+    }
+  }
+}
 function cleanIdList(value) {
   return Array.isArray(value)
     ? [...new Set(value.map(v => String(v)).filter(v => v && v.length <= 64))].slice(0, 300)
@@ -1483,6 +1513,7 @@ if (!gotLock) {
   app.on("second-instance", () => showMainWindow());
   app.whenReady().then(() => {
     migrateLegacyUserData();
+    cleanupLegacyRuntimeFolders();
     appSettings = readSettings();
     applyStartupSetting();
     syncTray();
