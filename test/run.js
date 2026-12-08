@@ -529,11 +529,40 @@ async function runEngine(opts) {
     assert(main.includes('child.once("error"'), "helper startup failures are not surfaced");
     assert(main.includes("shell.Run(Quote(installerPath)") && main.includes("0, True)"),
       "installer is not launched silently with its window hidden");
-    assert(main.includes('shell.Run Quote(targetExe), 0, False'),
-      "the new per-user app is not automatically reopened");
+    assert(main.includes('shell.Run Quote(targetExe) & " --post-update", 0, False'),
+      "the new per-user app is not reopened visibly after the update");
     assert(main.includes("Timed out waiting for OrbMiner to exit."),
       "helper has no process-exit timeout");
     assert(!main.includes("install-update.cmd"), "the visible command-script updater is still present");
+  });
+  await check("updater streams byte-based progress into the update button", () => {
+    const main = read("main.js");
+    const app = read("renderer/app.js");
+    const html = read("renderer/index.html");
+    const css = read("renderer/style.css");
+    assert(main.includes("new Transform({") && main.includes("downloadedBytes") && main.includes("totalBytes"),
+      "installer download does not report streamed byte counts");
+    assert(main.includes('stage: "downloading", downloadedBytes, totalBytes, percent'),
+      "installer download does not send percentage updates");
+    assert(html.includes('id="update-progress-fill"') && html.includes('id="btn-update-percent"'),
+      "update button has no embedded progress fill and percentage label");
+    assert(app.includes("showUpdateButtonProgress") && app.includes("update-progress-fill"),
+      "renderer does not display update progress in the button");
+    assert(css.includes(".update-action.is-indeterminate") && css.includes("@keyframes update-progress-sweep"),
+      "verification/install phases have no visible indeterminate animation");
+  });
+  await check("update relaunch restores the previous window placement and opens visibly", () => {
+    const main = read("main.js");
+    assert(main.includes('WINDOW_STATE_FILE = "window-state.json"'),
+      "window placement is not persisted");
+    assert(main.includes("win.getNormalBounds()") && main.includes("screen.getAllDisplays()"),
+      "window position/size is not saved or checked against connected displays");
+    assert(main.includes('process.argv.includes("--post-update")'),
+      "post-update launch does not have an explicit visible-window override");
+    assert(main.includes('shell.Run Quote(targetExe) & " --post-update", 0, False'),
+      "installer helper does not pass the visible-window override to the new app");
+    assert(main.includes("if (postUpdateLaunch) {") && main.includes("showMainWindow();"),
+      "post-update launch does not explicitly show and focus the restored window");
   });
   await check("one per-user install and old per-user installation cleanup are configured", () => {
     const pkg = JSON.parse(read("package.json"));
