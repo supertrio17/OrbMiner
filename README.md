@@ -61,7 +61,7 @@ Download the latest **OrbMiner-Setup** installer from [GitHub Releases](https://
 
 ### Moving from an older copy
 
-The 1.8.9 update moves the earlier machine-wide 1.8.7/1.8.8 installation to a per-user installation. Click **Download & install** once: the verified installer creates the new LocalAppData copy, preserves your AppData settings, and replaces the Windows startup entry. The old Program Files binaries and uninstall entry may remain because a standard-user updater cannot remove protected files. The installer replaces the per-user startup entry and best-effort removes old shared shortcuts without requesting elevation; any protected shared shortcut may remain. All future updates install silently without a command window or administrator prompt.
+The 1.8.9 update moves the earlier machine-wide 1.8.7/1.8.8 installation to a per-user installation. Click **Download & install** once: the verified installer creates the new LocalAppData copy, preserves your AppData settings, and replaces the Windows startup entry. The old Program Files binaries, uninstall entry and all-users Start Menu shortcut may remain because a standard-user updater cannot remove protected files. The installer replaces the per-user startup entry without requesting elevation. All future updates install silently without a command window or administrator prompt.
 
 ## Run from source
 
