@@ -481,14 +481,14 @@ async function runEngine(opts) {
   });
 
   console.log("\\ninstalled Windows release and update flow");
-  await check("release build is an installed per-user NSIS package, not portable", () => {
+  await check("release build is an installed per-machine NSIS package, not portable", () => {
     const pkg = JSON.parse(read("package.json"));
     const targets = pkg.build.win.target.map((t) => typeof t === "string" ? t : t.target);
     assert(targets.includes("nsis"), "the Windows installer target is missing");
     assert(!targets.includes("portable") && !pkg.build.portable, "portable target is still enabled");
-    assert(pkg.build.nsis.oneClick === true && pkg.build.nsis.perMachine === false,
-      "the app must install per-user without administrator elevation");
-    assert(pkg.build.nsis.allowElevation === false, "installer can unexpectedly request elevation");
+    assert(pkg.build.nsis.oneClick === true && pkg.build.nsis.perMachine === true,
+      "the app must install machine-wide under Program Files");
+    assert(pkg.build.nsis.allowElevation === true, "machine-wide installer must support UAC elevation");
     assert(pkg.build.nsis.deleteAppDataOnUninstall === false, "updating/uninstalling may delete user settings");
     assert(pkg.build.nsis.include === "build/installer.nsh", "legacy startup cleanup macro is not included");
     assert(pkg.build.nsis.artifactName === "OrbMiner-Setup-${version}.${ext}", "installer asset name does not match the updater");
@@ -532,9 +532,9 @@ async function runEngine(opts) {
     const nsi = read("build/installer.nsh");
     assert(pkg.build.nsis.perMachine === true && pkg.build.nsis.allowElevation === true,
       "NSIS is not configured for an elevated per-machine Program Files installation");
-    assert(nsi.includes('\\\\Programs\\\\OrbMiner\\\\Uninstall OrbMiner.exe'),
+    assert(nsi.includes('\\Programs\\OrbMiner\\Uninstall OrbMiner.exe'),
       "installer does not remove the old per-user OrbMiner installation");
-    assert(nsi.includes('\\\\orbminer-updater'), "installer does not clear the abandoned updater staging folder");
+    assert(nsi.includes('\\orbminer-updater'), "installer does not clear the abandoned updater staging folder");
     assert(nsi.includes('!macro customInit'), "legacy cleanup does not run before installation");
   });
   await check("old startup entries are cleaned by registry command and Startup-folder name", () => {
@@ -592,8 +592,8 @@ async function runEngine(opts) {
     assert(main.includes("MAX_UPDATE_INSTALLER_BYTES"), "installer download has no size limit");
     assert(main.includes("crypto.timingSafeEqual") && main.includes("crypto.createHash(\"sha256\")"),
       "installer checksum verification is missing");
-    assert(main.includes("Get-Process -Id $orbMinerPid"), "update helper does not wait for the app process to exit");
-    assert(main.includes("Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait"),
+    assert(main.includes('tasklist /FI "PID eq %ORBMINER_PID%"'), "update helper does not wait for the app process to exit");
+    assert(main.includes('start "" /wait "%INSTALLER%" /S'),
       "update helper does not run the installer silently");
     assert(flow.includes("Get-FileHash -Algorithm SHA256"), "release workflow does not publish the checksum sidecar");
     assert(flow.includes("gh release create"), "release workflow does not publish an installer release");
