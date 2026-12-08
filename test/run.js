@@ -529,7 +529,7 @@ async function runEngine(opts) {
     assert(main.includes('child.once("error"'), "helper startup failures are not surfaced");
     assert(main.includes("shell.Run(Quote(installerPath)") && main.includes("0, True)"),
       "installer is not launched silently with its window hidden");
-    assert(main.includes('shell.Run Quote(targetExe) & " --post-update", 0, False'),
+    assert(main.includes('shell.Run Quote(targetExe) & \\" --post-update\\", 0, False'),
       "the new per-user app is not reopened visibly after the update");
     assert(main.includes("Timed out waiting for OrbMiner to exit."),
       "helper has no process-exit timeout");
@@ -559,7 +559,7 @@ async function runEngine(opts) {
       "window position/size is not saved or checked against connected displays");
     assert(main.includes('process.argv.includes("--post-update")'),
       "post-update launch does not have an explicit visible-window override");
-    assert(main.includes('shell.Run Quote(targetExe) & " --post-update", 0, False'),
+    assert(main.includes('shell.Run Quote(targetExe) & \\" --post-update\\", 0, False'),
       "installer helper does not pass the visible-window override to the new app");
     assert(main.includes("if (postUpdateLaunch) {") && main.includes("showMainWindow();"),
       "post-update launch does not explicitly show and focus the restored window");
