@@ -533,7 +533,7 @@ async function runEngine(opts) {
     assert(main.includes("wmi.ExecQuery"), "helper does not wait for the OrbMiner process to exit");
     assert(main.includes("shell.Run(") && main.includes(", 0, True)"),
       "helper does not run the NSIS installer silently and wait for it");
-    assert(main.includes("Launching updated OrbMiner."), "helper does not reopen the installed application");
+    assert(main.includes("Installer completed; OrbMiner was launched by the NSIS install hook."), "helper does not record successful installer handoff");
   });
   await check("legacy machine-wide startup and shared shortcuts are retired without UAC", () => {
     const pkg = JSON.parse(read("package.json"));
@@ -541,10 +541,10 @@ async function runEngine(opts) {
     const main = read("main.js");
     assert(pkg.build.nsis.perMachine === false && pkg.build.nsis.allowElevation === false,
       "future releases must use a non-elevated per-user installation");
-    assert(nsi.includes("$COMMONPROGRAMS\\OrbMiner.lnk") && nsi.includes("$COMMONDESKTOP\\OrbMiner.lnk"),
-      "installer does not attempt to remove stale shared shortcuts without elevation");
     assert(nsi.includes('Exec \'"$INSTDIR\\OrbMiner.exe"\''),
       "installer does not reopen OrbMiner after a silent first install or update");
+    assert(!nsi.includes("$COMMONPROGRAMS") && !nsi.includes("$COMMONDESKTOP"),
+      "installer uses undefined NSIS shared-folder constants");
     assert(nsi.includes("\\orbminer-updater"), "installer does not clear the abandoned updater staging folder");
     assert(main.includes("function cleanupLegacyStartupEntries()"),
       "app does not clean old per-machine/portable startup registrations");
@@ -611,7 +611,7 @@ async function runEngine(opts) {
     assert(main.includes('install-update.vbs'), "update helper is not a VBScript file");
     assert(main.includes("wmi.ExecQuery"), "hidden helper does not wait for the app process to exit");
     assert(main.includes(", 0, True)"), "helper does not run installer invisibly and wait");
-    assert(main.includes("Launching updated OrbMiner."), "updated app is not reopened after setup");
+    assert(nsi.includes('Exec \'"$INSTDIR\\OrbMiner.exe"\''), "updated app is not reopened after setup");
     assert(flow.includes("Get-FileHash -Algorithm SHA256"), "release workflow does not publish the checksum sidecar");
     assert(flow.includes("gh release create"), "release workflow does not publish an installer release");
   });
