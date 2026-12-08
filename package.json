@@ -84,7 +84,7 @@
       "shortcutName": "OrbMiner",
       "uninstallDisplayName": "OrbMiner",
       "deleteAppDataOnUninstall": false,
-      "runAfterFinish": true,
+      "runAfterFinish": false,
       "artifactName": "OrbMiner-Setup-${version}.${ext}",
       "include": "build/installer.nsh"
     }
