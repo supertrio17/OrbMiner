@@ -10,6 +10,10 @@
   &nbsp;·&nbsp;
   <a href="https://supertrio17.github.io/OrbMiner/">Сайт проекта</a>
   &nbsp;·&nbsp;
+  <a href="https://supertrio17.github.io/OrbMiner/ru/discord-quests/">Гид по Discord Quests</a>
+  &nbsp;·&nbsp;
+  <a href="https://supertrio17.github.io/OrbMiner/ru/discord-orbs/">Гид по Discord Orbs</a>
+  &nbsp;·&nbsp;
   <a href="SECURITY.md">Безопасность</a>
   &nbsp;·&nbsp;
   <a href="README.md">English version</a>
