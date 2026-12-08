@@ -294,7 +294,7 @@ async function runEngine(opts) {
     assert(main.includes('OrbMiner-Setup-') && main.includes('.sha256'), "updater does not require the published installer and checksum");
     assert(main.includes("crypto.timingSafeEqual") && main.includes("crypto.createHash(\"sha256\")"),
       "downloaded installers are not checksum-verified");
-    assert(main.includes("startInstallerAfterExit") && main.includes("Get-Process -Id $orbMinerPid"),
+    assert(main.includes("startInstallerAfterExit") && main.includes('tasklist /FI "PID eq %ORBMINER_PID%"'),
       "installer does not wait for the old process to exit before replacing it");
     assert(preload.includes("onUpdateAvailable"), "update event is not exposed to the renderer");
     assert(preload.includes("installUpdate") && preload.includes("onUpdateStatus"), "installer update IPC is missing");
