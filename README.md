@@ -57,11 +57,11 @@ OrbMiner is an independent Windows companion inspired by the original OrbSniper 
 
 ## Install
 
-Download the latest **OrbMiner-Setup** installer from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. It installs one machine-wide copy under `C:\\Program Files\\OrbMiner` and requests administrator approval through Windows UAC. Settings, logs and Chromium session data stay together in `%APPDATA%\\OrbMiner` because Program Files is not writable by standard users.
+Download the latest **OrbMiner-Setup** installer from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. OrbMiner installs once for the current Windows user under `%LOCALAPPDATA%\\Programs\\OrbMiner`; administrator rights and UAC approval are not required. Settings, logs and Chromium session data stay together in `%APPDATA%\\OrbMiner`.
 
-### Moving from an older portable copy
+### Moving from an older copy
 
-Run the new **OrbMiner-Setup** installer once and approve the Windows UAC prompt. It removes the previous per-user OrbMiner installation, clears legacy OrbSniper/OrbMiner startup entries and Startup-folder shortcuts, migrates settings from old Roaming/LocalAppData profiles, and creates one startup entry targeting `C:\\Program Files\\OrbMiner\\OrbMiner.exe`. Old portable folders are not deleted automatically, but their startup registrations are removed. Future updates replace the same Program Files installation and may request UAC approval.
+The 1.8.9 update moves the earlier machine-wide 1.8.7/1.8.8 installation to a per-user installation. Click **Download & install** once: the verified installer creates the new LocalAppData copy, preserves your AppData settings, and replaces the Windows startup entry. The old Program Files binaries may remain on disk because a standard-user updater cannot remove files from that protected folder; old shortcuts forward to the new per-user app. All future updates install silently without a command window or administrator prompt.
 
 ## Run from source
 
@@ -121,7 +121,7 @@ To let OrbMiner start Discord with the debugging port before Discord starts itse
 
 ### Account balance and update checks
 
-While the worker is running, account information and the Orb balance are refreshed every 20 seconds where supported by the installed Discord client. The updater checks GitHub Releases shortly after launch and every six hours. When a complete release is available, click **Download & install**. OrbMiner downloads the NSIS installer and its SHA-256 sidecar, verifies the checksum, closes the running app, waits for its process to exit, and upgrades the existing Program Files installation; Windows may display a UAC approval prompt. Settings and Windows startup preferences are preserved; a second portable app copy is not created.
+While the worker is running, account information and the Orb balance are refreshed every 20 seconds where supported by the installed Discord client. The updater checks GitHub Releases shortly after launch and every six hours. When a complete release is available, click **Download & install**. OrbMiner downloads the NSIS installer and its SHA-256 sidecar, verifies the checksum, starts a hidden Windows Script Host helper, closes the running app, installs the per-user copy silently, and reopens OrbMiner. No command window or UAC prompt is shown. Settings and Windows startup preferences are preserved.
 
 ## FAQ
 
