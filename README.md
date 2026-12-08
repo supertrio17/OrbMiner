@@ -61,7 +61,7 @@ Download the latest **OrbMiner-Setup** installer from [GitHub Releases](https://
 
 ### Moving from an older installation
 
-The installer removes an older per-user OrbMiner installation, clears legacy OrbSniper/OrbMiner startup entries and Startup-folder shortcuts, and migrates settings from previous Roaming/LocalAppData profiles. The 1.8.8 machine-wide installation under Program Files cannot be removed silently by a standard user, so the first 1.8.9 update leaves those protected files in place. Old Program Files shortcuts automatically redirect to the new per-user copy, and OrbMiner replaces its login startup entry with the per-user executable. The legacy files are no longer used; removing them later through Windows Installed apps may require administrator approval. Future updates install quietly in the per-user folder without a UAC prompt or visible command window.
+The installer removes an older per-user OrbMiner installation, clears legacy OrbSniper/OrbMiner startup entries and Startup-folder shortcuts, and migrates settings from previous Roaming/LocalAppData profiles. The 1.8.8 machine-wide installation under Program Files cannot be removed silently by a standard user, so the first 1.8.9 update leaves those protected files in place. OrbMiner replaces its Windows login startup entry with the new per-user executable, and the installer creates new current-user shortcuts. The old all-users Program Files shortcut still points to the protected 1.8.8 copy until that legacy installation is removed; removing it through Windows Installed apps may require administrator approval. Use the new current-user shortcut after the update. Future updates install quietly in the per-user folder without a UAC prompt or visible command window.
 
 ## Run from source
 
