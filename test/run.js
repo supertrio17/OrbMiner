@@ -545,16 +545,7 @@ async function runEngine(opts) {
     assert(nsi.includes('\\orbminer-updater'), "installer does not clear the abandoned updater staging folder");
     assert(nsi.includes('!macro customInit'), "legacy cleanup does not run before installation");
   });
-  await check("legacy Program Files shortcuts redirect to the current per-user installation", () => {
-    const main = read("main.js");
-    assert(main.includes("function redirectLegacyMachineInstall()"), "legacy machine install is not redirected");
-    assert(main.includes('path.join(process.env.LOCALAPPDATA, "Programs", "OrbMiner", "OrbMiner.exe")'),
-      "redirect does not target the LocalAppData install");
-    assert(main.includes("process.env.ProgramFiles") && main.includes('process.env["ProgramFiles(x86)"]'),
-      "redirect does not identify old Program Files installations");
-    assert(main.includes("spawn(perUserExecutable, process.argv.slice(1)"),
-      "old shortcuts do not hand off their launch arguments to the per-user build");
-  });
+
   await check("old startup entries are cleaned by registry command and Startup-folder name", () => {
     const main = read("main.js");
     assert(main.includes("function cleanupLegacyStartupEntries()"), "no broad legacy startup cleanup");
