@@ -12,6 +12,13 @@
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "OrbMiner"
   Delete "$SMPROGRAMS\Startup\OrbSniper.lnk"
   Delete "$SMPROGRAMS\Startup\OrbMiner.lnk"
+
+  ; Best-effort cleanup of shared shortcuts from the old Program Files install.
+  ; These Delete operations never invoke elevation; protected links may remain.
+  Delete "$COMMONPROGRAMS\OrbMiner.lnk"
+  Delete "$COMMONPROGRAMS\OrbMiner\OrbMiner.lnk"
+  RMDir "$COMMONPROGRAMS\OrbMiner"
+  Delete "$COMMONDESKTOP\OrbMiner.lnk"
 !macroend
 
 !macro customUnInstall
