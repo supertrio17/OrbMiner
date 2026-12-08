@@ -15,18 +15,18 @@
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
   <header class="site-header"><div class="nav-shell">
-    <a class="brand" href="./" aria-label="OrbMiner home"><img class="brand-symbol" src="favicon.svg" alt=""><span class="brand-name">Orb<span>Miner</span></span></a>
+    <a class="brand" href="./" aria-label="OrbMiner home"><img class="brand-symbol" src="favicon.svg" alt=""><span class="brand-name">Orb<span>Miner</span></span><span class="version-badge" data-latest-version>v1.8.12</span></a>
     <nav class="nav-links" aria-label="Main navigation"><a href="#features">Features</a><a href="#screens">Preview</a><a href="#security">Security</a><a href="#faq">FAQ</a></nav>
     <div class="nav-actions"><a class="language-link" href="ru/" hreflang="ru" lang="ru">РУ</a><a class="nav-github" href="https://github.com/supertrio17/OrbMiner" target="_blank" rel="noreferrer">GitHub <span>↗</span></a></div>
   </div></header>
   <main>
     <section class="hero"><div class="hero-grid">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="status-dot"></span> INDEPENDENT PROJECT</div>
+        <div class="eyebrow"><span class="status-dot"></span> INDEPENDENT PROJECT <span class="eyebrow-divider"></span><span class="eyebrow-release">LATEST <b data-latest-version>v1.8.12</b></span></div>
         <h1>Your quests.<br><span>Your queue.</span><br>Your control.</h1>
         <p class="hero-lead">A smarter desktop companion for Discord Quests. Keep your queue organized, focus on Orb rewards, and see what the app is doing at every step.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="https://github.com/supertrio17/OrbMiner/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>Download for Windows <span class="button-arrow">↗</span></a>
+          <a class="button button-primary" data-latest-installer-link href="https://github.com/supertrio17/OrbMiner/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>Download for Windows <span class="release-button-version" data-latest-version>v1.8.12</span> <span class="button-arrow">↗</span></a>
           <a class="button button-secondary" href="https://github.com/supertrio17/OrbMiner">Explore source <span class="button-arrow">↗</span></a>
         </div>
         <div class="hero-meta"><span><i class="meta-check">✓</i> Free &amp; open source</span><span><i class="meta-check">✓</i> Windows 10 / 11</span><span><i class="meta-check">✓</i> MIT license</span></div>
@@ -58,17 +58,13 @@
     </section>
 
     <section class="section screenshots-section" id="screens"><div class="section-heading section-heading-center"><div class="section-kicker">A LOOK INSIDE</div><h2>Simple on the surface.<br><span>Detailed when you need it.</span></h2><p>Real screenshots from the current OrbMiner desktop app.</p></div>
-      <div class="screens-grid"><figure class="screen-card screen-card-main"><div class="screen-image"><img src="screenshot-working.png" alt="OrbMiner running with quest progress and activity log" loading="lazy"></div><figcaption><span class="screen-index">01</span><span><b>Session in progress</b><small>Quest progress, account details and readable activity log</small></span></figcaption></figure>
-      <figure class="screen-card"><div class="screen-image"><img src="screenshot-finish.png" alt="OrbMiner showing a completed session summary" loading="lazy"></div><figcaption><span class="screen-index">02</span><span><b>Session summary</b><small>See what finished and what still needs attention</small></span></figcaption></figure></div>
-    </section>
+      <div class="screens-grid">
+        <figure class="screen-card screen-card-main"><div class="screen-image"><img src="screenshot-working.png" alt="OrbMiner live session with quest progress, account balance and activity log" loading="lazy"></div><figcaption><span class="screen-index">01</span><span><b>Live session</b><small>Quest progress, account balance and activity log</small></span></figcaption></figure>
+        <figure class="screen-card"><div class="screen-image"><img src="screenshot-queue.png" alt="OrbMiner quest queue with Orb reward filters and priority controls" loading="lazy"></div><figcaption><span class="screen-index">02</span><span><b>Quest queue</b><small>Filter tasks and prioritize Orb rewards</small></span></figcaption></figure>
+        <figure class="screen-card"><div class="screen-image"><img src="screenshot-settings.png" alt="OrbMiner settings for startup, auto-farming, system tray and appearance" loading="lazy"></div><figcaption><span class="screen-index">03</span><span><b>Personal settings</b><small>Startup, auto-farming, tray and appearance</small></span></figcaption></figure>
+      </div></section>
 
-    <section class="section how-section"><div class="section-heading"><div class="section-kicker">HOW IT FITS TOGETHER</div><h2>One app.<br><span>Four clear steps.</span></h2><p>OrbMiner works with the Discord desktop client installed on your PC. You stay in control of when a session starts and stops.</p><p class="how-credit">This is an independent continuation inspired by the original OrbSniper project created by <a href="https://github.com/syntaxixr">synaps_ss</a>.</p></div>
-      <div class="steps-grid"><article class="step-card"><span>01</span><h3>Connect</h3><p>OrbMiner checks the local setup and establishes its connection to your Discord desktop client.</p></article><article class="step-card"><span>02</span><h3>Organize</h3><p>Review the quest queue, filter by Orb rewards and choose the order that suits you.</p></article><article class="step-card"><span>03</span><h3>Monitor</h3><p>Watch progress and status messages. Stop or skip a task when you need to.</p></article><article class="step-card"><span>04</span><h3>Update</h3><p>Get notified when a release is available; decide when to download and install it.</p></article></div>
-    </section>
-
-    <section class="security-section" id="security"><div class="security-card"><div class="security-mark">!</div><div class="security-copy"><div class="section-kicker">IMPORTANT BEFORE YOU RUN IT</div><h2>Understand the connection.</h2><p>OrbMiner does not ask you to copy or paste a Discord token. It connects to your installed Discord desktop client through a local debugging port. That port can provide powerful access to the active Discord session, so it must remain local and must never be exposed to your network or the internet.</p><p>Automating Discord Quest activity may conflict with Discord's terms or policies and can put your account at risk. Read the project's security notes and make your own decision before using it.</p><a class="text-link" href="https://github.com/supertrio17/OrbMiner/blob/main/SECURITY.md">Read the security notes <span>↗</span></a></div></div></section>
-
-    <section class="section download-section"><div class="download-panel"><div class="download-orb"></div><div class="download-content"><div class="section-kicker">READY WHEN YOU ARE</div><h2>Meet your new<br><span>Quest companion.</span></h2><p>Get the latest OrbMiner installer from the official GitHub Releases page. Free and open source.</p><div class="download-actions"><a class="button button-primary" href="https://github.com/supertrio17/OrbMiner/releases/latest">Download latest release <span class="button-arrow">↗</span></a><a class="button button-glass" href="https://github.com/supertrio17/OrbMiner">View repository <span class="button-arrow">↗</span></a></div><div class="download-footnote">Windows 10 / 11 <span>·</span> x64 installer</div></div></div></section>
+    <section class="section download-section"><div class="download-panel"><div class="download-orb"></div><div class="download-content"><div class="section-kicker">READY WHEN YOU ARE</div><h2>Meet your new<br><span>Quest companion.</span></h2><p>Get the latest OrbMiner installer from the official GitHub Releases page. Free and open source.</p><div class="download-actions"><a class="button button-primary" href="https://github.com/supertrio17/OrbMiner/releases/latest">Download latest release <span class="button-arrow">↗</span></a><a class="button button-glass" href="https://github.com/supertrio17/OrbMiner">View repository <span class="button-arrow">↗</span></a></div><div class="download-footnote">Latest stable <b data-latest-version>v1.8.12</b> <span>·</span> Windows 10 / 11 <span>·</span> x64 installer</div></div></div></section>
 
     <section class="section faq-section" id="faq"><div class="section-heading section-heading-center"><div class="section-kicker">QUICK ANSWERS</div><h2>Good to <span>know.</span></h2></div><div class="faq-list">
       <details open><summary>What is OrbMiner?</summary><p>OrbMiner is a free, open-source Windows companion for Discord Quests. It provides a quest queue, progress view, activity log, account refresh where supported, and optional Windows startup/tray behavior.</p></details>
@@ -80,5 +76,6 @@
     </div></section>
   </main>
   <footer class="site-footer"><div class="footer-top"><a class="brand" href="./"><img class="brand-symbol" src="favicon.svg" alt=""><span class="brand-name">Orb<span>Miner</span></span></a><p>Built for clearer Quest sessions.<br><span>OrbMiner - supertrio17.</span></p><div class="footer-links"><a href="https://github.com/supertrio17/OrbMiner">Repository ↗</a><a href="https://github.com/supertrio17/OrbMiner/releases/latest">Releases ↗</a><a href="ru/">Русский</a></div></div><div class="footer-bottom"><span>© 2026 OrbMiner - supertrio17 · MIT License</span><span>OrbMiner is independent and is not affiliated with Discord Inc.</span></div></footer>
+  <script src="site.js?v=1" defer></script>
 </body>
 </html>
