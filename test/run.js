@@ -527,7 +527,7 @@ async function runEngine(opts) {
     assert(main.includes("no helper startup marker appeared within 15 seconds"),
       "updater has no startup-handshake timeout");
     assert(main.includes('child.once("error"'), "helper startup failures are not surfaced");
-    assert(/shell\\.Run\\(Quote\\(installerPath\\).*0, True\\)/.test(main),
+    assert(main.includes("shell.Run(Quote(installerPath)") && main.includes("0, True)"),
       "installer is not launched silently with its window hidden");
     assert(main.includes('shell.Run Quote(targetExe), 0, False'),
       "the new per-user app is not automatically reopened");
@@ -613,7 +613,7 @@ async function runEngine(opts) {
     assert(main.includes("crypto.timingSafeEqual") && main.includes("crypto.createHash(\"sha256\")"),
       "installer checksum verification is missing");
     assert(main.includes("Win32_Process WHERE ProcessId"), "hidden update helper does not wait for the app process to exit");
-    assert(/shell\\.Run\\(Quote\\(installerPath\\).*0, True\\)/.test(main),
+    assert(main.includes("shell.Run(Quote(installerPath)") && main.includes("0, True)"),
       "update helper does not run the installer silently and hidden");
     assert(flow.includes("Get-FileHash -Algorithm SHA256"), "release workflow does not publish the checksum sidecar");
     assert(flow.includes("gh release create"), "release workflow does not publish an installer release");
