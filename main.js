@@ -1,13 +1,13 @@
 /*!
- * OrbMiner v1.8.10 - Discord Quest and Orbs companion
+ * OrbMiner v1.8.11 - Discord Quest and Orbs companion
  * Copyright (c) 2026 OrbMiner - supertrio17
  * Licensed under MIT.
  */
 
-const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, Notification, nativeTheme } = require("electron");
+const { app, BrowserWindow, ipcMain, clipboard, shell, Tray, Menu, nativeImage, Notification, nativeTheme, screen } = require("electron");
 
 const { execFileSync, spawn } = require("child_process");
-const { Readable } = require("stream");
+const { Readable, Transform } = require("stream");
 const { pipeline } = require("stream/promises");
 const fs = require("fs");
 const path = require("path");
@@ -26,13 +26,14 @@ app.setPath("userData", STABLE_USER_DATA);
 app.setPath("sessionData", STABLE_USER_DATA);
 if (process.platform === "win32") app.setAppUserModelId("com.supertrio17.orbminer");
 
-const VERSION = "1.8.10";
+const VERSION = "1.8.11";
 const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
 const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
 const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
 const MAX_UPDATE_INSTALLER_BYTES = 350 * 1024 * 1024;
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const UPDATE_DIAGNOSTICS_FILE = "update-process.log";
+const WINDOW_STATE_FILE = "window-state.json";
 
 // 9222 is the conventional CDP port, which is exactly why it is so often taken
 // by some other Electron app. We try it first and fall back to a free one.
@@ -430,7 +431,7 @@ async function downloadUpdateInstaller() {
   try { fs.rmSync(partial, { force: true }); } catch (_) {}
   try { fs.rmSync(destination, { force: true }); } catch (_) {}
 
-  send("app:update-status", { stage: "downloading" });
+  send("app:update-status", { stage: "downloading", downloadedBytes: 0, totalBytes: update.installerSize || 0, percent: 0 });
   const controller = new AbortController();
   const downloadTimeout = setTimeout(() => controller.abort(), 5 * 60 * 1000);
   try {
@@ -456,7 +457,32 @@ async function downloadUpdateInstaller() {
         (update.installerSize && update.installerSize > MAX_UPDATE_INSTALLER_BYTES)) {
       throw new Error("The installer is larger than the allowed download size.");
     }
-    await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(partial, { flags: "w" }));
+
+    const totalBytes = update.installerSize || contentLength || 0;
+    let downloadedBytes = 0;
+    let lastProgressPercent = 0;
+    let lastProgressAt = Date.now();
+    send("app:update-status", { stage: "downloading", downloadedBytes, totalBytes, percent: totalBytes ? 0 : null });
+    const progressStream = new Transform({
+      transform(chunk, encoding, callback) {
+        downloadedBytes += chunk.length;
+        const percent = totalBytes > 0
+          ? Math.min(100, Math.floor((downloadedBytes / totalBytes) * 100))
+          : null;
+        const now = Date.now();
+        if (percent !== lastProgressPercent || now - lastProgressAt >= 200) {
+          lastProgressPercent = percent;
+          lastProgressAt = now;
+          send("app:update-status", { stage: "downloading", downloadedBytes, totalBytes, percent });
+        }
+        callback(null, chunk);
+      }
+    });
+    await pipeline(
+      Readable.fromWeb(response.body),
+      progressStream,
+      fs.createWriteStream(partial, { flags: "w" })
+    );
     const downloaded = fs.statSync(partial).size;
     updateDiagnostic("Installer download completed", {
       downloadedBytes: downloaded,
@@ -553,6 +579,7 @@ async function downloadUpdateInstaller() {
   return destination;
 }
 function startInstallerAfterExit(installerPath) {
+  saveWindowState();
   if (process.platform !== "win32" || !app.isPackaged) {
     throw new Error("The in-place installer updater is available only in the installed Windows build.");
   }
@@ -628,7 +655,7 @@ function startInstallerAfterExit(installerPath) {
     "  WScript.Quit 6",
     "End If",
     "WriteLog \"Installer completed. Reopening OrbMiner.\"",
-    "shell.Run Quote(targetExe), 0, False",
+    "shell.Run Quote(targetExe) & \" --post-update\", 0, False",
     "WriteLog \"Relaunch requested.\"",
     "Sub WriteLog(message)",
     "  On Error Resume Next",
@@ -646,9 +673,9 @@ function startInstallerAfterExit(installerPath) {
     "Sub LaunchFallback()",
     "  On Error Resume Next",
     "  If fso.FileExists(fallbackExe) Then",
-    "    shell.Run Quote(fallbackExe), 0, False",
+    "    shell.Run Quote(fallbackExe) & \" --post-update\", 0, False",
     "  ElseIf fso.FileExists(targetExe) Then",
-    "    shell.Run Quote(targetExe), 0, False",
+    "    shell.Run Quote(targetExe) & \" --post-update\", 0, False",
     "  End If",
     "End Sub"
   ].join("\r\n");
@@ -1511,13 +1538,82 @@ ipcMain.handle("win:close", () => {
   return true;
 });
 
+// ---------- window placement ----------
+function readWindowState() {
+  try {
+    const file = path.join(app.getPath("userData"), WINDOW_STATE_FILE);
+    if (!fs.existsSync(file)) return null;
+    const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+    const rawWidth = Number(saved && saved.width);
+    const rawHeight = Number(saved && saved.height);
+    if (!Number.isFinite(rawWidth) || !Number.isFinite(rawHeight)) return null;
+
+    const restored = {
+      width: Math.max(600, Math.min(3000, Math.round(rawWidth))),
+      height: Math.max(600, Math.min(3000, Math.round(rawHeight))),
+      maximized: saved.maximized === true
+    };
+    const x = Number(saved.x);
+    const y = Number(saved.y);
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      const visibleOnDisplay = screen.getAllDisplays().some((display) => {
+        const area = display.workArea;
+        return x < area.x + area.width - 80 &&
+          x + restored.width > area.x + 80 &&
+          y < area.y + area.height - 80 &&
+          y + restored.height > area.y + 80;
+      });
+      if (visibleOnDisplay) {
+        restored.x = Math.round(x);
+        restored.y = Math.round(y);
+      }
+    }
+    return restored;
+  } catch (_) {
+    return null;
+  }
+}
+function saveWindowState() {
+  if (!win || win.isDestroyed()) return false;
+  try {
+    const bounds = win.getNormalBounds();
+    const saved = {
+      x: Math.round(bounds.x),
+      y: Math.round(bounds.y),
+      width: Math.round(bounds.width),
+      height: Math.round(bounds.height),
+      maximized: win.isMaximized()
+    };
+    if (saved.width < 600 || saved.height < 600) return false;
+    const file = path.join(app.getPath("userData"), WINDOW_STATE_FILE);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(saved, null, 2), "utf8");
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+let windowStateSaveTimer = null;
+function scheduleWindowStateSave() {
+  if (windowStateSaveTimer) clearTimeout(windowStateSaveTimer);
+  windowStateSaveTimer = setTimeout(() => {
+    windowStateSaveTimer = null;
+    saveWindowState();
+  }, 300);
+  if (windowStateSaveTimer.unref) windowStateSaveTimer.unref();
+}
+
 // ---------- window ----------
 function createWindow() {
   const useDarkBackground = appSettings.theme === "dark" ||
     (appSettings.theme === "system" && nativeTheme.shouldUseDarkColors);
+  const savedWindowState = readWindowState() || {};
+  const postUpdateLaunch = process.argv.includes("--post-update");
+  const hasSavedPosition = Number.isFinite(savedWindowState.x) && Number.isFinite(savedWindowState.y);
   win = new BrowserWindow({
-    width: 780,
-    height: 740,
+    width: savedWindowState.width || 780,
+    height: savedWindowState.height || 740,
+    ...(hasSavedPosition ? { x: savedWindowState.x, y: savedWindowState.y } : {}),
     minWidth: 600,
     minHeight: 600,
     frame: false,
@@ -1527,7 +1623,7 @@ function createWindow() {
     // background colour means there is no white flash before the UI arrives.
     backgroundColor: useDarkBackground ? "#06070a" : "#f3f5f8",
     icon: path.join(__dirname, "icon.ico"),
-    show: !(process.argv.includes("--hidden") && appSettings.minimizeToTray),
+    show: postUpdateLaunch || !(process.argv.includes("--hidden") && appSettings.minimizeToTray),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -1536,9 +1632,17 @@ function createWindow() {
     }
   });
   win.setMenuBarVisibility(false);
+  if (savedWindowState.maximized) win.maximize();
+  for (const eventName of ["move", "resize", "maximize", "unmaximize"]) {
+    win.on(eventName, scheduleWindowStateSave);
+  }
   win.loadFile(path.join(__dirname, "renderer", "index.html"));
   win.webContents.once("did-finish-load", () => {
     if (pendingUpdate) send("app:update-available", { version: pendingUpdate.version });
+    if (postUpdateLaunch) {
+      showMainWindow();
+      try { app.focus({ steal: true }); } catch (_) {}
+    }
   });
   if (process.argv.includes("--autostart") && appSettings.autoStartFarming) {
     win.webContents.once("did-finish-load", () => {
@@ -1548,6 +1652,7 @@ function createWindow() {
     });
   }
   win.on("close", (event) => {
+    saveWindowState();
     if (!isQuitting && appSettings.minimizeToTray && ensureTray()) {
       event.preventDefault();
       win.hide();
@@ -1576,6 +1681,7 @@ function startNormalApplication() {
   });
   app.on("activate", () => showMainWindow());
   app.on("before-quit", () => {
+    saveWindowState();
     isQuitting = true;
     stopUpdateChecks();
     if (state.running) stopFlow();
