@@ -57,11 +57,11 @@ OrbMiner is an independent Windows companion inspired by the original OrbSniper 
 
 ## Install
 
-Download the latest **OrbMiner-Setup** installer from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. It installs one machine-wide copy under `C:\\Program Files\\OrbMiner` and requests administrator approval through Windows UAC. Settings, logs and Chromium session data stay together in `%APPDATA%\\OrbMiner` because Program Files is not writable by standard users.
+Download the latest **OrbMiner-Setup** installer from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. OrbMiner installs for the current Windows user under `%LOCALAPPDATA%\\Programs\\OrbMiner`. Administrator rights are not required. Settings, logs and Chromium session data stay together in `%APPDATA%\\OrbMiner`.
 
-### Moving from an older portable copy
+### Moving from an older installation
 
-Run the new **OrbMiner-Setup** installer once and approve the Windows UAC prompt. It removes the previous per-user OrbMiner installation, clears legacy OrbSniper/OrbMiner startup entries and Startup-folder shortcuts, migrates settings from old Roaming/LocalAppData profiles, and creates one startup entry targeting `C:\\Program Files\\OrbMiner\\OrbMiner.exe`. Old portable folders are not deleted automatically, but their startup registrations are removed. Future updates replace the same Program Files installation and may request UAC approval.
+The installer removes an older per-user OrbMiner installation, clears legacy OrbSniper/OrbMiner startup entries and Startup-folder shortcuts, and migrates settings from previous Roaming/LocalAppData profiles. The 1.8.8 machine-wide installation under Program Files cannot be removed silently by a standard user, so the first 1.8.9 update leaves those protected files in place. Old Program Files shortcuts automatically redirect to the new per-user copy, and OrbMiner replaces its login startup entry with the per-user executable. The legacy files are no longer used; removing them later through Windows Installed apps may require administrator approval. Future updates install quietly in the per-user folder without a UAC prompt or visible command window.
 
 ## Run from source
 
@@ -121,7 +121,7 @@ To let OrbMiner start Discord with the debugging port before Discord starts itse
 
 ### Account balance and update checks
 
-While the worker is running, account information and the Orb balance are refreshed every 20 seconds where supported by the installed Discord client. The updater checks GitHub Releases shortly after launch and every six hours. When a complete release is available, click **Download & install**. OrbMiner downloads the NSIS installer and its SHA-256 sidecar, verifies the checksum, closes the running app, waits for its process to exit, and upgrades the existing Program Files installation; Windows may display a UAC approval prompt. Settings and Windows startup preferences are preserved; a second portable app copy is not created.
+While the worker is running, account information and the Orb balance are refreshed every 20 seconds where supported by the installed Discord client. The updater checks GitHub Releases shortly after launch and every six hours. When a complete release is available, click **Download & install**. OrbMiner downloads the NSIS installer and its SHA-256 sidecar, verifies the checksum, closes the running app, waits for its process to exit, and quietly upgrades the per-user installation without a UAC prompt or visible console. Settings and Windows startup preferences are preserved; a second portable app copy is not created.
 
 ## FAQ
 
@@ -139,7 +139,7 @@ Discord may validate certain quest types on its own servers or require activity 
 
 **Does OrbMiner silently update itself?**
 
-No. It only checks automatically. You choose when to start the update; OrbMiner then verifies the downloaded installer and updates the existing installation in place.
+It only checks automatically; you choose when to start the update. After you click **Download & install**, OrbMiner verifies the installer, closes, updates in the background without a command window or UAC prompt, and reopens automatically.
 
 **Does OrbMiner need my Discord token?**
 
