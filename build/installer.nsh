@@ -1,5 +1,5 @@
-; OrbMiner 1.8.7: one machine-wide application installation under Program Files.
-; Electron settings, caches and logs remain in the user's writable AppData profile.
+; OrbMiner 1.8.9: one per-user application installation under LocalAppData.
+; Updates run without elevation; user settings, caches and logs remain in AppData.
 !macro customInit
   IfFileExists "$LOCALAPPDATA\Programs\OrbMiner\Uninstall OrbMiner.exe" 0 +3
     ExecWait '"$LOCALAPPDATA\Programs\OrbMiner\Uninstall OrbMiner.exe" /S'
