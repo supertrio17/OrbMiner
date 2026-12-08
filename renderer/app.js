@@ -564,6 +564,45 @@ function flash(btn, labelEl, key) {
   }, 1600);
 }
 
+function resetUpdateButton(label = "Download & install") {
+  const button = $("btn-update");
+  button.disabled = false;
+  button.classList.remove("is-progress", "is-indeterminate");
+  $("update-progress-fill").style.width = "0%";
+  $("btn-update-label").textContent = label;
+  $("btn-update-percent").textContent = "";
+  button.setAttribute("aria-label", label);
+}
+
+function showUpdateButtonProgress(stage, status = {}) {
+  const button = $("btn-update");
+  const fill = $("update-progress-fill");
+  const label = $("btn-update-label");
+  const percentLabel = $("btn-update-percent");
+  button.disabled = true;
+  button.classList.add("is-progress");
+  button.classList.toggle("is-indeterminate", stage !== "downloading");
+
+  if (stage === "downloading") {
+    const percent = status.percent === null || status.percent === undefined
+      ? null
+      : Math.max(0, Math.min(100, Math.round(Number(status.percent))));
+    fill.style.width = percent === null ? "24%" : percent + "%";
+    label.textContent = "Downloading update…";
+    percentLabel.textContent = percent === null ? "" : percent + "%";
+    button.setAttribute("aria-label", "Downloading OrbMiner update" + (percent === null ? "" : ", " + percent + " percent"));
+  } else {
+    fill.style.width = "36%";
+    percentLabel.textContent = stage === "verifying" ? "SHA-256" : "Please wait";
+    label.textContent = stage === "installing"
+      ? "Installing & restarting…"
+      : stage === "verifying"
+        ? "Verifying installer…"
+        : "Preparing update…";
+    button.setAttribute("aria-label", label.textContent);
+  }
+}
+
 // ---------- boot ----------
 document.addEventListener("DOMContentLoaded", () => {
   try {
@@ -599,33 +638,26 @@ document.addEventListener("DOMContentLoaded", () => {
   window.sniper.getVersion().then((v) => { if (v) $("tb-ver").textContent = "v" + v; }).catch(() => {});
 
   $("btn-update").addEventListener("click", async () => {
-    const button = $("btn-update");
-    button.disabled = true;
-    button.textContent = "Downloading and verifying…";
+    showUpdateButtonProgress("preparing");
     try {
       await window.sniper.installUpdate();
     } catch (error) {
-      button.disabled = false;
-      button.textContent = "Retry update";
+      resetUpdateButton("Retry update");
       $("update-version").textContent = "Update failed: " + String(error && error.message || error);
     }
   });
   window.sniper.onUpdateAvailable((update) => {
     if (!update || !update.version) return;
     $("update-version").textContent = `OrbMiner ${update.version} is ready to install.`;
-    $("btn-update").textContent = "Download & install";
-    $("btn-update").disabled = false;
+    resetUpdateButton();
     $("update-banner").hidden = false;
   });
   window.sniper.onUpdateStatus((status) => {
     if (!status || !status.stage) return;
-    const button = $("btn-update");
-    if (status.stage === "downloading") button.textContent = "Downloading update…";
-    else if (status.stage === "verifying") button.textContent = "Verifying installer integrity…";
-    else if (status.stage === "installing") button.textContent = "Installing and restarting…";
-    else if (status.stage === "error") {
-      button.disabled = false;
-      button.textContent = "Retry update";
+    if (status.stage === "downloading" || status.stage === "verifying" || status.stage === "installing") {
+      showUpdateButtonProgress(status.stage, status);
+    } else if (status.stage === "error") {
+      resetUpdateButton("Retry update");
       $("update-version").textContent = "Update failed: " + String(status.message || "Unknown error");
     }
   });
