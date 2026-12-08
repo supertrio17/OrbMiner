@@ -489,6 +489,7 @@ async function runEngine(opts) {
     assert(pkg.build.nsis.oneClick === true && pkg.build.nsis.perMachine === false,
       "the app must install per-user under LocalAppData");
     assert(pkg.build.nsis.allowElevation === false, "per-user installation must not request UAC elevation");
+    assert(pkg.build.nsis.runAfterFinish === false, "app launch is controlled by the installer macro to avoid duplicate launches");
     assert(pkg.build.nsis.deleteAppDataOnUninstall === false, "updating/uninstalling may delete user settings");
     assert(pkg.build.nsis.include === "build/installer.nsh", "legacy startup cleanup macro is not included");
     assert(pkg.build.nsis.artifactName === "OrbMiner-Setup-${version}.${ext}", "installer asset name does not match the updater");
@@ -538,6 +539,8 @@ async function runEngine(opts) {
       "future releases must use a non-elevated per-user installation");
     assert(nsi.includes("$COMMONPROGRAMS\\OrbMiner.lnk") && nsi.includes("$COMMONDESKTOP\\OrbMiner.lnk"),
       "installer does not attempt to remove stale shared shortcuts without elevation");
+    assert(nsi.includes('Exec \'"$INSTDIR\\OrbMiner.exe"\''),
+      "installer does not reopen OrbMiner after a silent first install or update");
     assert(nsi.includes("\\orbminer-updater"), "installer does not clear the abandoned updater staging folder");
     assert(main.includes("function cleanupLegacyStartupEntries()"),
       "app does not clean old per-machine/portable startup registrations");
