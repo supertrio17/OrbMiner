@@ -41,6 +41,22 @@ jobs:
           jq -e '.tag_name and .html_url' docs/release.json > /dev/null
           echo "Website release data: $(jq -r .tag_name docs/release.json)"
 
+      - name: Render the social sharing card
+        run: |
+          python -m pip install --disable-pip-version-check --quiet cairosvg
+          python - <<'PY'
+          import os
+          import cairosvg
+          cairosvg.svg2png(
+              url="docs/social-preview.svg",
+              write_to="docs/social-preview.png",
+              output_width=1200,
+              output_height=630,
+          )
+          assert os.path.getsize("docs/social-preview.png") > 10000
+          print("Rendered docs/social-preview.png (1200x630)")
+          PY
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website

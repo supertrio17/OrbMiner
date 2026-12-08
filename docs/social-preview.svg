@@ -1,86 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="OrbMiner">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">OrbMiner — Your quests. Your queue. Your control.</title>
+  <desc id="desc">An independent Discord Quest and Orbs companion for Windows.</desc>
   <defs>
-    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffd27a"/>
-      <stop offset="0.5" stop-color="#ffab1a"/>
-      <stop offset="1" stop-color="#ff8a00"/>
-    </linearGradient>
-    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#ffab1a" stop-opacity="0.28"/>
-      <stop offset="0.6" stop-color="#ff8a00" stop-opacity="0.06"/>
-      <stop offset="1" stop-color="#ff8a00" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="wash" cx="0%" cy="0%" r="100%">
-      <stop offset="0" stop-color="#ffab1a" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#ffab1a" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.2" fill="#ffffff" fill-opacity="0.05"/>
-    </pattern>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#080a0f"/><stop offset=".52" stop-color="#111620"/><stop offset="1" stop-color="#08090d"/></linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe3a0"/><stop offset=".42" stop-color="#ffb32d"/><stop offset="1" stop-color="#ff7900"/></linearGradient>
+    <linearGradient id="titleGlow" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff"/><stop offset=".55" stop-color="#f4f5f7"/><stop offset="1" stop-color="#ccd3df"/></linearGradient>
+    <radialGradient id="orb" cx=".34" cy=".25" r=".8"><stop stop-color="#fff4cd"/><stop offset=".22" stop-color="#ffd46f"/><stop offset=".56" stop-color="#ff9c16"/><stop offset="1" stop-color="#9c3f00"/></radialGradient>
+    <radialGradient id="halo"><stop stop-color="#ff9d15" stop-opacity=".42"/><stop offset=".42" stop-color="#ff8b00" stop-opacity=".12"/><stop offset="1" stop-color="#ff8b00" stop-opacity="0"/></radialGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#222b39" stop-opacity=".96"/><stop offset="1" stop-color="#10151d" stop-opacity=".96"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#b9c4d8" stroke-opacity=".055" stroke-width="1"/></pattern>
+    <pattern id="stars" width="113" height="97" patternUnits="userSpaceOnUse"><circle cx="14" cy="21" r="1.3" fill="#ffd078" opacity=".32"/><circle cx="82" cy="68" r="1" fill="#fff" opacity=".18"/><circle cx="103" cy="13" r=".8" fill="#fff" opacity=".25"/></pattern>
+
   </defs>
-  <rect width="1280" height="640" fill="#07080b"/>
-  <rect width="1280" height="640" fill="url(#dots)"/>
-  <rect width="1280" height="640" fill="url(#wash)"/>
-  <circle cx="262" cy="320" r="260" fill="url(#halo)"/>
-  <svg x="102" y="160" width="320" height="320" viewBox="0 0 256 256">
-  
-  <defs>
-    <linearGradient id="ic-tile" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1d2029"/>
-      <stop offset="1" stop-color="#08090c"/>
-    </linearGradient>
-    <linearGradient id="ic-rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".18"/>
-      <stop offset=".5" stop-color="#ffffff" stop-opacity=".03"/>
-      <stop offset="1" stop-color="#ffab1a" stop-opacity=".22"/>
-    </linearGradient>
-    <radialGradient id="ic-glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#ffab1a" stop-opacity=".6"/>
-      <stop offset=".5" stop-color="#ff8a00" stop-opacity=".16"/>
-      <stop offset="1" stop-color="#ff8a00" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="ic-orb" cx="36%" cy="30%" r="78%">
-      <stop offset="0" stop-color="#fff6dc"/>
-      <stop offset=".22" stop-color="#ffd27a"/>
-      <stop offset=".58" stop-color="#ffa516"/>
-      <stop offset="1" stop-color="#b85200"/>
-    </radialGradient>
-    <linearGradient id="ic-tick" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffd27a"/>
-      <stop offset="1" stop-color="#ff9a0a"/>
-    </linearGradient>
-  </defs>
-
-  <rect x="8" y="8" width="240" height="240" rx="58" fill="url(#ic-tile)"/>
-  <rect x="9" y="9" width="238" height="238" rx="57" fill="none" stroke="url(#ic-rim)" stroke-width="2"/>
-
-  <circle cx="128" cy="128" r="104" fill="url(#ic-glow)"/>
-
-  
-  <g fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="6" stroke-linecap="round">
-    <path d="M146.6 50.2 A80 80 0 0 1 205.8 109.4"/>
-    <path d="M205.8 146.6 A80 80 0 0 1 146.6 205.8"/>
-    <path d="M109.4 205.8 A80 80 0 0 1 50.2 146.6"/>
-    <path d="M50.2 109.4 A80 80 0 0 1 109.4 50.2"/>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect width="1200" height="630" fill="url(#stars)"/>
+  <ellipse cx="944" cy="312" rx="300" ry="300" fill="#ff8c0a" opacity=".13"/>
+  <ellipse cx="143" cy="52" rx="240" ry="160" fill="#34507b" opacity=".16"/>
+  <path d="M0 558C220 506 430 595 647 547s390-54 553-5" fill="none" stroke="#ff9d17" stroke-opacity=".2" stroke-width="2"/>
+  <path d="M0 578C216 526 422 612 650 565s387-52 550-4" fill="none" stroke="#ffb13f" stroke-opacity=".18" stroke-width="1"/>
+  <path d="M0 79 88 79 178 0M0 94 95 94 193 0" stroke="#ff9c15" stroke-width="3" opacity=".5" fill="none"/>
+  <g transform="translate(72 80)">
+    <rect width="54" height="54" rx="16" fill="#171d27" stroke="#3c4655"/>
+    <circle cx="27" cy="27" r="17" fill="none" stroke="#f1a32b" stroke-opacity=".6" stroke-width="2"/>
+    <circle cx="27" cy="27" r="8" fill="url(#orb)"/>
+    <path d="M27 4v9M27 41v9M4 27h9M41 27h9" stroke="#ffb23c" stroke-linecap="round" stroke-width="3"/>
   </g>
-  <g stroke="url(#ic-tick)" stroke-width="12" stroke-linecap="round">
-    <path d="M128 36v30M128 190v30M36 128h30M190 128h30"/>
+  <text x="145" y="117" fill="#aab4c4" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="4">INDEPENDENT WINDOWS COMPANION</text>
+  <text x="72" y="284" fill="url(#titleGlow)" font-family="Segoe UI,Arial,sans-serif" font-size="112" font-weight="800" letter-spacing="-7">Orb<tspan fill="url(#amber)">Miner</tspan></text>
+  <text x="78" y="351" fill="#f5f6f8" font-family="Segoe UI,Arial,sans-serif" font-size="35" font-weight="650" letter-spacing="-1">Your quests. Your queue.</text>
+  <text x="78" y="399" fill="url(#amber)" font-family="Segoe UI,Arial,sans-serif" font-size="43" font-weight="800" letter-spacing="-1.5">Your control.</text>
+  <text x="80" y="462" fill="#adb8c8" font-family="Segoe UI,Arial,sans-serif" font-size="21">Discord Quest &amp; Orbs companion for Windows</text>
+  <g transform="translate(80 510)" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="700">
+    <rect width="156" height="42" rx="12" fill="#151c26" stroke="#354153"/><text x="78" y="27" fill="#d5dce6" text-anchor="middle">OPEN SOURCE</text>
+    <rect x="170" width="158" height="42" rx="12" fill="#151c26" stroke="#354153"/><text x="249" y="27" fill="#d5dce6" text-anchor="middle">WINDOWS 10 / 11</text>
+    <rect x="342" width="164" height="42" rx="12" fill="#2b200d" stroke="#75521b"/><text x="424" y="27" fill="#ffd18a" text-anchor="middle">VERIFIED UPDATES</text>
   </g>
-
-  <circle cx="128" cy="128" r="44" fill="url(#ic-orb)"/>
-  <circle cx="128" cy="128" r="44" fill="none" stroke="#7a3500" stroke-opacity=".35" stroke-width="2"/>
-  <ellipse cx="114" cy="108" rx="17" ry="10" fill="#ffffff" opacity=".6" transform="rotate(-32 114 108)"/>
-</svg>
-  <g transform="translate(486 0)">
-    <text x="0" y="250" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="104" font-weight="700" letter-spacing="-3" fill="#f3f5f8">Orb<tspan fill="url(#amber)">Miner</tspan></text>
-    <text x="5" y="306" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="32" font-weight="600" fill="#e6ebf2">Discord Quest & Orbs companion</text>
-    <text x="5" y="350" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="23" font-weight="400" fill="#a3acb9">Quest queue · 20-second refresh · GitHub updates</text>
-    <g transform="translate(5 390)">
-      <rect x="0" width="136" height="42" rx="10" fill="#12151b" stroke="#262b34" stroke-width="1.5"/><text x="68.0" y="27.1" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="600" fill="#a3acb9">no token</text>
-      <rect x="148" width="168" height="42" rx="10" fill="#12151b" stroke="#262b34" stroke-width="1.5"/><text x="232.0" y="27.1" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="600" fill="#a3acb9">10 languages</text>
-      <rect x="328" width="164" height="42" rx="10" fill="#12151b" stroke="#262b34" stroke-width="1.5"/><text x="410.0" y="27.1" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="600" fill="#a3acb9">open source</text>
-      <rect x="504" width="104" height="42" rx="10" fill="#2a1f08" stroke="#5c4413" stroke-width="1.5"/><text x="556.0" y="27.1" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffab1a">free</text>
-    </g>
-    <text x="5" y="492" font-family="Cascadia Mono, Consolas, monospace" font-size="20" fill="#5a6270">github.com/supertrio17/OrbMiner</text>
+  <g transform="translate(925 300)">
+    <circle r="208" fill="url(#halo)"/>
+    <ellipse rx="185" ry="76" transform="rotate(-24)" fill="none" stroke="#ffad33" stroke-width="3" stroke-opacity=".75"/>
+    <ellipse rx="170" ry="66" transform="rotate(29)" fill="none" stroke="#ffe1a3" stroke-width="1.5" stroke-opacity=".7"/>
+    <ellipse rx="145" ry="53" transform="rotate(80)" fill="none" stroke="#ff8d13" stroke-width="2" stroke-opacity=".45"/>
+    <circle r="111" fill="url(#orb)"/>
+    <circle r="111" fill="none" stroke="#ffe7b1" stroke-width="2" stroke-opacity=".75"/>
+    <ellipse cx="-31" cy="-57" rx="37" ry="20" fill="#fff" opacity=".52" transform="rotate(-32 -31 -57)"/>
+    <circle r="126" fill="none" stroke="#ffb84b" stroke-opacity=".15" stroke-width="13"/>
   </g>
+  <g transform="translate(774 120)">
+    <rect width="238" height="76" rx="17" fill="url(#panel)" stroke="#9b6825" stroke-opacity=".75"/>
+    <circle cx="35" cy="38" r="17" fill="#3a2a10" stroke="#ffad31"/>
+    <path d="M27 38l6 6 12-14" fill="none" stroke="#ffd17a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="65" y="26" width="139" height="9" rx="5" fill="#e6eaf0" opacity=".75"/>
+    <rect x="65" y="43" width="93" height="7" rx="4" fill="#8b98a9" opacity=".62"/>
+  </g>
+  <g transform="translate(962 430)">
+    <rect width="190" height="92" rx="18" fill="url(#panel)" stroke="#566579" stroke-opacity=".72"/>
+    <circle cx="45" cy="46" r="22" fill="none" stroke="#334253" stroke-width="8"/>
+    <path d="M45 24a22 22 0 1 1-20 31" fill="none" stroke="url(#amber)" stroke-width="8" stroke-linecap="round"/>
+    <rect x="82" y="30" width="83" height="9" rx="5" fill="#e7ebf1" opacity=".72"/>
+    <rect x="82" y="49" width="61" height="7" rx="4" fill="#8c99aa" opacity=".62"/>
+  </g>
+  <text x="1150" y="602" text-anchor="end" fill="#687589" font-family="Consolas,monospace" font-size="14">supertrio17.github.io/OrbMiner</text>
 </svg>
