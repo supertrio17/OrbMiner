@@ -569,6 +569,7 @@ function startInstallerAfterExit(installerPath) {
   const cmdValue = (value) => String(value).replace(/"/g, '""');
   const script = [
     "@echo off",
+    "chcp 65001 >nul",
     "setlocal DisableDelayedExpansion",
     'set "UPDATE_LOG=' + cmdValue(log) + '"',
     'set "INSTALLER=' + cmdValue(installerPath) + '"',
@@ -605,6 +606,7 @@ function startInstallerAfterExit(installerPath) {
   ].join("\r\n");
 
   fs.writeFileSync(helper, script, "utf8");
+  try { fs.rmSync(path.join(path.dirname(installerPath), "install-update.ps1"), { force: true }); } catch (_) {}
   updateDiagnostic("Command helper handoff prepared", {
     helper: path.basename(helper), installer: path.basename(installerPath), pid: process.pid
   });
