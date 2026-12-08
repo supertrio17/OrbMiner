@@ -4,6 +4,7 @@
 ; requests UAC only while that legacy Program Files executable still exists.
 ; Settings and logs are kept in the user's AppData profile.
 
+!ifndef BUILD_UNINSTALLER
 Function RemoveLegacyMachineInstall
   Exch $R9
 
@@ -35,6 +36,7 @@ legacy_machine_uninstall_failed:
 legacy_machine_done:
   Pop $R9
 FunctionEnd
+!endif
 
 !macro customInit
   ; v1.8.8 was installed for all users under Program Files. v1.8.9+ moved to
