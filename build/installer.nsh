@@ -19,6 +19,9 @@
   Delete "$COMMONPROGRAMS\OrbMiner\OrbMiner.lnk"
   RMDir "$COMMONPROGRAMS\OrbMiner"
   Delete "$COMMONDESKTOP\OrbMiner.lnk"
+
+  ; Start OrbMiner after a silent upgrade as well as after a first installation.
+  Exec '"$INSTDIR\OrbMiner.exe"'
 !macroend
 
 !macro customUnInstall
