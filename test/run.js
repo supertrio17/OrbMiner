@@ -540,6 +540,8 @@ async function runEngine(opts) {
   await check("old startup entries are cleaned by registry command and Startup-folder name", () => {
     const main = read("main.js");
     assert(main.includes("function cleanupLegacyStartupEntries()"), "no broad legacy startup cleanup");
+    assert(main.includes("function cleanupLegacyRuntimeFolders()"), "old versioned runtime folders are not cleaned");
+    assert(main.includes("isPackagedRuntime(runtime)"), "runtime cleanup does not verify an old packaged app before deletion");
     assert(main.includes('execFileSync("reg.exe", ["query", runKey]'), "does not enumerate old Run entries");
     assert(main.includes('execFileSync("reg.exe", ["delete", runKey, "/v", valueName, "/f"]'),
       "does not remove matching legacy Run values");
