@@ -1,162 +1,244 @@
 <div align="center">
 
-<img src="docs/logo.svg" alt="OrbMiner" width="820">
+<img src="docs/social-preview.svg" alt="OrbMiner — Your quests. Your queue. Your control." width="100%">
 
-**English** · [Русский](README.ru.md) · [Project website](https://supertrio17.github.io/OrbMiner/)
+<p><strong>A focused Windows companion for Discord Quests and Orb rewards.</strong><br>
+Organize the queue, monitor the session, and stay in control of updates.</p>
 
-# OrbMiner
-### Discord Quest and Orbs companion for Windows
+<p>
+  <a href="https://github.com/supertrio17/OrbMiner/releases/latest"><strong>⬇ Download OrbMiner</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://supertrio17.github.io/OrbMiner/">Project website</a>
+  &nbsp;·&nbsp;
+  <a href="SECURITY.md">Security notes</a>
+  &nbsp;·&nbsp;
+  <a href="README.ru.md">Русская версия</a>
+</p>
 
-OrbMiner is an independent Windows companion inspired by the original OrbSniper project. It works with your installed Discord desktop client and provides a queue manager, automatic quest handling, account balance refresh, and update notifications.
-
-[![License](https://img.shields.io/badge/license-MIT-ffab1a?style=flat-square)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-4493f8?style=flat-square)](#requirements) [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=flat-square&logo=electron&logoColor=white)](#)
-
-[**Download OrbMiner**](https://github.com/supertrio17/OrbMiner/releases/latest) · [Features](#features) · [Settings](#settings) · [FAQ](#faq)
+<p>
+  <a href="https://github.com/supertrio17/OrbMiner/releases/latest"><img src="https://img.shields.io/github/v/release/supertrio17/OrbMiner?display_name=tag&style=for-the-badge&color=F5A623" alt="Latest release"></a>
+  <a href="https://github.com/supertrio17/OrbMiner/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/supertrio17/OrbMiner/ci.yml?branch=main&label=CI&style=for-the-badge" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/supertrio17/OrbMiner?style=for-the-badge" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-2878D0?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10 and 11">
+</p>
 
 </div>
 
 ---
 
-[🌐 **OrbMiner project website**](https://supertrio17.github.io/OrbMiner/) · [Download latest release](https://github.com/supertrio17/OrbMiner/releases/latest)
+## At a glance
 
-## Screenshots
+| | |
+|---|---|
+| **Platform** | Windows 10 / 11 · x64 |
+| **Application** | Electron desktop app |
+| **Installation** | Per-user NSIS installer |
+| **Release channel** | GitHub Releases |
+| **License** | MIT |
+| **Maintainer** | [supertrio17](https://github.com/supertrio17) |
+
+OrbMiner is an independent continuation inspired by the original **OrbSniper** project created by [synaps_ss](https://github.com/syntaxixr). It is maintained separately and is not an official release by the original author.
+
+## See OrbMiner in action
+
+The screenshots below are captured from the current application.
 
 <table>
-<tr>
-<td width="50%">
-<img src="docs/screenshot-working.png" alt="OrbMiner running">
-<p align="center"><b>Running</b><br>Quest progress, account details and activity log</p>
-</td>
-<td width="50%">
-<img src="docs/screenshot-finish.png" alt="OrbMiner finished">
-<p align="center"><b>Finished</b><br>Summary of completed quests and any manual reward claims</p>
-</td>
-</tr>
+  <tr>
+    <td width="33%" align="center">
+      <a href="docs/OrbMiner1.png"><img src="docs/OrbMiner1.png" alt="OrbMiner quest queue with an eligible quest and Orb reward prioritization" width="100%"></a>
+      <strong>01 · Reward priorities</strong><br>
+      <sub>Choose eligible quests and prioritize Orb rewards.</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/OrbMiner2.png"><img src="docs/OrbMiner2.png" alt="OrbMiner completion dialog with completed quests and a manual reward claim" width="100%"></a>
+      <strong>02 · Completion summary</strong><br>
+      <sub>Review completed quests and rewards that need manual claiming.</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="docs/OrbMiner3.png"><img src="docs/OrbMiner3.png" alt="OrbMiner completed session showing 100 percent progress and activity log" width="100%"></a>
+      <strong>03 · Session complete</strong><br>
+      <sub>See the final progress, account details and activity history.</sub>
+    </td>
+  </tr>
 </table>
 
-## Features
+## What it does
 
-- **Quest scanning:** checks Discord for new quests every 20 seconds while the worker is running.
-- **Automatic quest handling:** supports the quest task types implemented in the engine, accepts eligible quests and attempts to claim completed rewards.
-- **Orb-aware queue:** displays Orb rewards, can prioritize higher-paying quests, and can exclude quests without Orb rewards.
-- **Manual queue controls:** include/exclude quests and move them earlier or later in the preferred order.
-- **Active queue cleanup:** completed and claimed quests are removed from the active queue. A reward Discord does not grant automatically is reported for manual collection.
-- **Account refresh:** refreshes the Discord account information and Orb balance on the same 20-second cycle when the Discord client/API provides the data.
-- **Progress display:** current quest, percentage, elapsed time and estimated time remaining.
-- **Diagnostics:** readable logs with filters, copy and clear controls.
-- **Windows startup:** optionally launch OrbMiner when you sign in and start farming automatically.
-- **System tray:** optionally minimize the window to the tray while the worker keeps running.
-- **Themes:** dark and light appearance.
-- **GitHub updates:** checks for a newer published installer shortly after startup and every six hours. Click **Download & install** to download it, verify its SHA-256 checksum, and replace the currently installed version.
+| Capability | Details |
+|---|---|
+| **Quest queue** | View active quests, their task type, status, duration and Orb reward in one place. |
+| **Reward-aware ordering** | Prioritize higher Orb rewards, exclude quests without Orb rewards, and keep manual queue positions when you want your own order. |
+| **Automatic quest handling** | The worker checks for new quests every 20 seconds and processes supported task types. It accepts eligible quests and attempts to claim completed rewards where Discord allows it. |
+| **Live session view** | Follow the current quest, progress, elapsed time, estimated time remaining and readable activity messages. |
+| **Account information** | Refresh account details and Orb balance during the worker cycle when the installed Discord client exposes that information. |
+| **Diagnostics** | Filter activity messages, distinguish successes and errors, and copy or clear the log. |
+| **Windows integration** | Optional sign-in startup, automatic worker start, and minimize-to-tray behavior. |
+| **Appearance** | Choose the available system, dark or light appearance. |
+| **Verified updates** | Check GitHub Releases, review the available update, and install it only when you choose. The installer is checked against its SHA-256 sidecar before replacement. |
 
-## Requirements
+> **A note about quest completion:** Discord controls its own quest validation and reward delivery. Some tasks may require real activity, and some rewards may still need to be claimed manually. OrbMiner cannot guarantee that every quest or claim will succeed.
 
-- Windows 10/11
-- Discord desktop app installed and signed in
-- Node.js 20+ to run from source
+## Download and install
 
-## Install
+1. Open the [latest OrbMiner release](https://github.com/supertrio17/OrbMiner/releases/latest).
+2. Download the **OrbMiner-Setup** x64 installer.
+3. Run the installer. A normal per-user installation does not require administrator rights.
 
-Download the latest **OrbMiner-Setup** installer from [GitHub Releases](https://github.com/supertrio17/OrbMiner/releases/latest) and run it. OrbMiner installs for the current Windows user under `%LOCALAPPDATA%\\Programs\\OrbMiner`. Administrator rights are not required. Settings, logs and Chromium session data stay together in `%APPDATA%\\OrbMiner`.
+OrbMiner installs to:
 
-### Moving from an older installation
+- **Application:** `%LOCALAPPDATA%\Programs\OrbMiner`
+- **Settings and logs:** `%APPDATA%\OrbMiner`
 
-The v1.8.12 installer detects and removes the old v1.8.8 machine-wide installation under Program Files by running its original uninstaller with Windows elevation. Windows displays a one-time UAC administrator prompt because those files and all-users shortcuts are protected. If approval is cancelled or removal fails, the update stops rather than leaving two runnable versions installed. The new copy remains per-user under LocalAppData; settings and logs stay in AppData. Once the old Program Files copy is removed, later per-user updates remain quiet and do not need another UAC prompt.
+Settings and app data are stored separately from the program files, so updating the application does not require creating a second portable copy.
 
-## Run from source
+### Upgrading from the old v1.8.8 installation
+
+The old v1.8.8 release used a machine-wide installation under Program Files. Starting with v1.8.12, the installer detects that legacy copy and runs its original uninstaller with Windows elevation. Windows may show a one-time UAC prompt to remove the protected old installation and its all-users shortcuts.
+
+If approval is cancelled or removal fails, the update stops rather than leaving two runnable installations behind. Once the legacy copy is removed, future per-user updates remain quiet and do not need another elevation prompt.
+
+## Using the app
+
+### Main controls
+
+| Control | What it does |
+|---|---|
+| **Start** | Runs the pre-flight checks, connects to the installed Discord desktop client and starts the worker. |
+| **Stop** | Stops the worker without closing Discord. |
+| **Skip** | Moves past the current quest. |
+| **Fix and restart** | Attempts to repair the Discord connection and restart the worker. |
+| **Quest queue** | Configure quest eligibility, Orb reward filters and queue order. |
+| **Settings** | Configure Windows startup, automatic worker start, tray behavior and appearance. |
+| **Download & install** | Downloads a selected update, verifies its SHA-256 checksum and replaces the installed version. |
+
+### Queue preferences
+
+Open **Quest queue** to manage the tasks the worker may process:
+
+- **Only accept quests that pay Orbs** — exclude quests without an Orb reward.
+- **Prioritize higher Orb rewards** — order eligible quests by reward value.
+- **Include / exclude** — keep an individual quest in or out of the worker queue.
+- **Move earlier / later** — adjust the manual order. Your manual positions take priority over automatic reward ordering.
+
+Completed and claimed quests are removed from the active queue. If Discord does not hand over a reward automatically, the app reports that it may need manual claiming.
+
+### Windows and appearance settings
+
+- **Run when Windows starts** — open OrbMiner when you sign in.
+- **Start farming automatically** — start the worker after sign-in; enabling this also enables Windows startup.
+- **Minimize to the system tray** — hide the window while the worker continues running. Choose **Quit** from the tray menu to stop and close the app.
+- **Appearance** — use the system, dark or light theme.
+
+For OrbMiner to launch Discord with its debugging port before Discord starts by itself, disable Discord's own entry under **Task Manager → Startup apps**. If Discord is already running without the debugging port, OrbMiner leaves it running rather than force-closing it.
+
+## Updates
+
+OrbMiner checks for a newer published release shortly after startup and then every six hours. The check only notifies you; it does not install an update without your action.
+
+When you select **Download & install**, OrbMiner:
+
+1. Downloads the release installer and its `.sha256` checksum file.
+2. Verifies the installer against the published SHA-256 value.
+3. Closes the running app and waits for its process to exit.
+4. Updates the existing per-user installation.
+5. Reopens OrbMiner after the update.
+
+The updater is designed to replace the current installation rather than leave another executable or startup entry behind.
+
+## Build from source
+
+### Requirements
+
+- Windows 10 or Windows 11 (x64)
+- Node.js 20 or newer
+- npm
+- Discord desktop installed and signed in
+
+### Get the code
 
 ```bash
 git clone https://github.com/supertrio17/OrbMiner.git
 cd OrbMiner
-npm install
+npm ci
 npm start
 ```
 
-Run the automated checks:
+### Tests and build
+
+Run the automated test suite:
 
 ```bash
 npm test
 ```
 
-Build the Windows packages:
+Build the Windows installers:
 
 ```bash
 npm run dist
 ```
 
-The installer is `dist\\OrbMiner-Setup-1.8.1.exe`. A development-only unpacked build can be produced with `npm run dist:dir`.
+The NSIS installer is written to `dist/OrbMiner-Setup-<version>.exe`, where the version comes from `package.json`. To create an unpacked development build instead:
 
-## Controls
+```bash
+npm run dist:dir
+```
 
-| Control | Action |
-|---|---|
-| **Start** | Runs pre-flight checks, connects to Discord and starts the quest worker |
-| **Stop** | Stops the worker without closing Discord |
-| **Skip** | Moves past the current quest |
-| **Fix and restart** | Attempts to repair the Discord connection and restart the worker |
-| **Quest queue** | Configure which quests are eligible and their order |
-| **Settings** | Configure startup, auto-farming, tray mode and appearance |
-| **Download & install update** | Downloads the installer, verifies its SHA-256 and upgrades the installed copy |
+## Security and account safety
 
-## Settings
+OrbMiner does **not** ask you to copy or paste a Discord token. It launches your installed Discord desktop client with a debugging port bound to localhost and injects the quest logic into that client.
 
-### Quest queue
+**The local debugging port is security-sensitive.** While Discord is running with the port open, other programs running under your Windows account can connect to it and control the active Discord session — potentially including access to session data. The port is bound to `127.0.0.1`, so it is not exposed directly to other machines on your network, but localhost is not a security boundary against other software running on your PC.
 
-Open **Quest queue** to see active quests, their game/task type, duration, status and Orb reward.
+For the full explanation, including how to close the port and revert the Discord setting, read **[SECURITY.md](SECURITY.md)** before use.
 
-- **Only accept quests that pay Orbs:** excludes quests without an Orb reward.
-- **Prioritize higher Orb rewards:** sorts quests by reward unless a manual queue position overrides it.
-- **Include/exclude:** use the checkbox beside a quest to keep it out of the worker queue.
-- **Move earlier/later:** use the arrows to adjust the manual queue order.
-- Completed and claimed quests are removed from this active list automatically. Completed rewards that still need attention are shown in the run summary/log.
-
-### General settings
-
-- **Run when Windows starts:** starts OrbMiner when you sign in.
-- **Start farming automatically:** starts the worker after Windows sign-in. This setting also enables Windows startup.
-- **Minimize to the system tray:** hides the window instead of exiting; use **Quit** in the tray menu to stop and close the app.
-- **Appearance:** choose dark or light theme.
-
-To let OrbMiner start Discord with the debugging port before Discord starts itself, disable Discord's own entry under **Task Manager → Startup apps**. If Discord is already running without a debugging port, OrbMiner leaves it untouched rather than force-closing it.
-
-### Account balance and update checks
-
-While the worker is running, account information and the Orb balance are refreshed every 20 seconds where supported by the installed Discord client. The updater checks GitHub Releases shortly after launch and every six hours. When a complete release is available, click **Download & install**. OrbMiner downloads the NSIS installer and its SHA-256 sidecar, verifies the checksum, closes the running app, waits for its process to exit, and quietly upgrades the per-user installation without a UAC prompt or visible console. Settings and Windows startup preferences are preserved; a second portable app copy is not created.
+Automating Discord Quest activity may conflict with Discord's terms or policies and may put your account at risk. Discord controls quest validation and rewards. Use OrbMiner only after considering those risks.
 
 ## FAQ
 
-**Why does the Orb balance sometimes show a dash?**
+<details>
+  <summary><strong>Why does my Orb balance sometimes show a dash?</strong></summary>
+  <p>Some Discord client builds do not expose the balance store or API response consistently. OrbMiner retries on the next refresh cycle when the data is unavailable.</p>
+</details>
 
-Some Discord client builds do not expose the balance store/API response consistently. OrbMiner retries on the next refresh cycle.
+<details>
+  <summary><strong>Why did a completed quest disappear from the queue?</strong></summary>
+  <p>The queue is an active-work list. Completed and claimed quests are removed so it stays focused on remaining tasks. If a reward still needs to be claimed manually, OrbMiner reports it in the session summary or activity log.</p>
+</details>
 
-**Why does a completed quest disappear from the queue?**
+<details>
+  <summary><strong>Does OrbMiner guarantee every quest will finish?</strong></summary>
+  <p>No. Quest requirements and reward validation are controlled by Discord. Some tasks require activity the app cannot reproduce, and some rewards may require a manual claim.</p>
+</details>
 
-The queue is an active-work list. Completed and claimed quests are removed to keep it focused on tasks that remain to be processed. A failed reward claim is still reported in the activity log/summary.
+<details>
+  <summary><strong>Does OrbMiner update without asking?</strong></summary>
+  <p>No. It checks for releases automatically, but you choose when to download and install. The installer checksum is verified before the existing installation is replaced.</p>
+</details>
 
-**Why can a quest remain stuck?**
-
-Discord may validate certain quest types on its own servers or require activity that the client cannot simulate. Review the log and any manual-claim notices.
-
-**Does OrbMiner silently update itself?**
-
-It only checks automatically; you choose when to start the update. After you click **Download & install**, OrbMiner verifies the installer, closes, updates in the background without a command window or UAC prompt, and reopens automatically.
-
-**Does OrbMiner need my Discord token?**
-
-OrbMiner does not ask you to copy or paste a token. It connects to your installed Discord client through a local debugging port. See [SECURITY.md](SECURITY.md) for important information about the risk of leaving that port open.
+<details>
+  <summary><strong>Does OrbMiner need my Discord token?</strong></summary>
+  <p>You do not need to copy or paste a token into the app. OrbMiner connects to your installed Discord client through a local debugging port. Read the <a href="SECURITY.md">security notes</a> to understand the implications of that connection.</p>
+</details>
 
 ## Credits
 
-**OrbMiner - [supertrio17](https://github.com/supertrio17)**.
+OrbMiner is maintained by **[supertrio17](https://github.com/supertrio17)**.
 
-This is an independent continuation inspired by the original **OrbSniper** project created by **[synaps_ss](https://github.com/syntaxixr)**. The original project provided the foundation and inspiration for this independent continuation; its author is credited here and in the website's **How it works** section. OrbMiner is not an official release by the original author.
+This project is an independent continuation inspired by the original **[OrbSniper](https://github.com/syntaxixr)** project created by **synaps_ss**. The original project is credited as the inspiration and foundation; OrbMiner is maintained independently and is not an official release by the original author.
 
-## Licence and disclaimer
+## License and disclaimer
 
-Free and open source under the [MIT licence](LICENSE). Preserve the original licence and copyright notices when redistributing.
+OrbMiner is free and open source under the [MIT License](LICENSE).
 
-OrbMiner is not affiliated with or endorsed by Discord Inc. Automated quest activity may violate Discord's terms or policies and may put your account at risk. Use the software at your own discretion.
+OrbMiner is not affiliated with, endorsed by, or an official product of Discord Inc. Automated quest activity may violate Discord's terms or policies and may put your account at risk. Use the app at your own discretion.
 
 ---
 
-**MIT** · OrbMiner - supertrio17 · Inspired by synaps_ss · [Русская версия](README.ru.md)
+<div align="center">
+
+**OrbMiner** · Your quests. Your queue. Your control.
+
+[Website](https://supertrio17.github.io/OrbMiner/) · [Latest release](https://github.com/supertrio17/OrbMiner/releases/latest) · [Report an issue](https://github.com/supertrio17/OrbMiner/issues)
+
+</div>
