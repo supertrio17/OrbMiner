@@ -609,7 +609,7 @@ function startInstallerAfterExit(installerPath) {
     '  LogMessage "ERROR: The per-user OrbMiner executable was not found after installation."',
     "  WScript.Quit 1",
     "End If",
-    'Set processes = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'OrbMiner.exe'")',
+    "Set processes = wmi.ExecQuery(\"SELECT ProcessId FROM Win32_Process WHERE Name = 'OrbMiner.exe'\")",
     "appAlreadyRunning = False",
     "For Each processItem In processes",
     "  If Not IsNull(processItem.ExecutablePath) Then",
