@@ -157,7 +157,11 @@
   </section>
   <div class="update-banner" id="update-banner" hidden>
     <span id="update-version">A new OrbMiner release is available.</span>
-    <button class="btn small accent" id="btn-update">Download &amp; install</button>
+    <button class="btn small accent update-action" id="btn-update" aria-label="Download and install update">
+      <span class="update-progress-fill" id="update-progress-fill" aria-hidden="true"></span>
+      <span class="update-button-label" id="btn-update-label">Download &amp; install</span>
+      <span class="update-button-percent" id="btn-update-percent"></span>
+    </button>
   </div>
 </main>
 
