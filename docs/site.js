@@ -8,7 +8,7 @@
   const installerLinks = document.querySelectorAll("[data-latest-installer-link]");
 
   const normalizeTag = (tag) => {
-    if (typeof tag !== "string" || !/^v?\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(tag.trim())) return null;
+    if (typeof tag !== "string" || !/^v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(tag.trim())) return null;
     return tag.trim().startsWith("v") ? tag.trim() : `v${tag.trim()}`;
   };
 
@@ -37,7 +37,7 @@
       const installer = Array.isArray(release.assets)
         ? release.assets.find((asset) =>
             typeof asset.name === "string" &&
-            /^OrbMiner-Setup-.*\\.exe$/i.test(asset.name) &&
+            /^OrbMiner-Setup-.*\.exe$/i.test(asset.name) &&
             typeof asset.browser_download_url === "string" &&
             asset.browser_download_url.startsWith("https://github.com/supertrio17/OrbMiner/releases/download/")
           )
