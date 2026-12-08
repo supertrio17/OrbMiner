@@ -53,7 +53,7 @@ jobs:
             $global:LASTEXITCODE = 0
           }
 
-      - name: Build per-user NSIS installer
+      - name: Build per-machine NSIS installer
         if: steps.published.outputs.exists != 'true'
         run: npm run dist
 
