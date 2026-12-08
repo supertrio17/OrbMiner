@@ -1,5 +1,5 @@
 /*!
- * OrbMiner v1.8.3 - Discord Quest and Orbs companion
+ * OrbMiner v1.8.7 - Discord Quest and Orbs companion
  * Copyright (c) 2026 OrbMiner - supertrio17
  * Licensed under MIT.
  */
@@ -21,9 +21,12 @@ const WebSocket = require("ws");
 // for the Discord session or registering multiple startup entries.
 const STABLE_USER_DATA = path.join(app.getPath("appData"), "OrbMiner");
 app.setPath("userData", STABLE_USER_DATA);
+// Keep Chromium caches/session files beside settings and updater diagnostics rather than
+// creating a second OrbMiner runtime tree under LocalAppData.
+app.setPath("sessionData", STABLE_USER_DATA);
 if (process.platform === "win32") app.setAppUserModelId("com.supertrio17.orbminer");
 
-const VERSION = "1.8.6";
+const VERSION = "1.8.7";
 const UPDATE_REPOSITORY = "supertrio17/OrbMiner";
 const UPDATE_API_URL = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases/latest`;
 const UPDATE_RELEASES_URL = `https://github.com/${UPDATE_REPOSITORY}/releases/latest`;
@@ -74,12 +77,14 @@ let isQuitting = false;
 
 function migrateLegacyUserData() {
   const target = app.getPath("userData");
-  const root = app.getPath("appData");
+  const roots = [app.getPath("appData"), process.env.LOCALAPPDATA].filter(Boolean);
   const normalizedTarget = path.resolve(target).toLowerCase();
-  const legacyDirs = ["OrbSniper", "orbsniper", "orbminer"].map((name) => path.join(root, name));
+  const legacyDirs = roots.flatMap((root) =>
+    ["OrbSniper", "orbsniper", "orbminer"].map(name => path.join(root, name))
+  );
   const files = ["settings.json", "port.json"];
   try { fs.mkdirSync(target, { recursive: true }); } catch (_) {}
-  for (const legacy of legacyDirs) {
+  for (const legacy of new Set(legacyDirs)) {
     if (path.resolve(legacy).toLowerCase() === normalizedTarget || !fs.existsSync(legacy)) continue;
     for (const name of files) {
       const from = path.join(legacy, name);
@@ -90,7 +95,6 @@ function migrateLegacyUserData() {
     }
   }
 }
-
 function cleanIdList(value) {
   return Array.isArray(value)
     ? [...new Set(value.map(v => String(v)).filter(v => v && v.length <= 64))].slice(0, 300)
@@ -149,15 +153,48 @@ function syncEnginePreferences() {
   const value = JSON.stringify(questPreferences());
   evalInPage(`window.__ORB_PREFERENCES__ = ${value}; if (window.__ORB__) window.__ORB__.preferences = window.__ORB_PREFERENCES__;`);
 }
+function cleanupLegacyStartupEntries() {
+  if (process.platform !== "win32") return;
+  const runKey = "HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+  try {
+    const output = execFileSync("reg.exe", ["query", runKey], {
+      encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"]
+    });
+    for (const line of output.split(/\r?\n/)) {
+      const match = line.match(/^\s*(.+?)\s+REG_(?:SZ|EXPAND_SZ)\s+(.+)$/i);
+      if (!match) continue;
+      const valueName = match[1].trim();
+      const command = match[2].trim();
+      const isOrbMinerEntry = /^(?:OrbMiner|OrbSniper)(?:[ _-].*)?$/i.test(valueName) ||
+        /(?:OrbMiner|OrbSniper)(?:\.exe)?(?:["\s]|$)/i.test(command);
+      if (!isOrbMinerEntry) continue;
+      try {
+        execFileSync("reg.exe", ["delete", runKey, "/v", valueName, "/f"], {
+          windowsHide: true, stdio: "ignore"
+        });
+      } catch (_) {}
+    }
+  } catch (_) {}
+
+  const startupDirectory = path.join(
+    app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs", "Startup"
+  );
+  try {
+    for (const name of fs.readdirSync(startupDirectory)) {
+      if (!/orb(?:miner|sniper)/i.test(name) || !/\.lnk$/i.test(name)) continue;
+      try { fs.rmSync(path.join(startupDirectory, name), { force: true }); } catch (_) {}
+    }
+  } catch (_) {}
+}
 function applyStartupSetting() {
   if (process.platform !== "win32") return;
   try {
+    cleanupLegacyStartupEntries();
     const args = app.isPackaged ? [] : [app.getAppPath()];
     if (appSettings.autoStartFarming) args.push("--autostart");
     if (appSettings.minimizeToTray) args.push("--hidden");
 
-    // Clear the previous portable app's registry entry, then maintain exactly
-    // one stable OrbMiner entry pointing at the installed executable.
+    // Recreate exactly one stable entry, always pointing to this installation.
     app.setLoginItemSettings({ openAtLogin: false, name: "OrbSniper", path: process.execPath, args: [] });
     app.setLoginItemSettings({ openAtLogin: false, name: "OrbMiner", path: process.execPath, args: [] });
     if (appSettings.launchAtLogin) {
@@ -489,56 +526,68 @@ function startInstallerAfterExit(installerPath) {
   if (process.platform !== "win32" || !app.isPackaged) {
     throw new Error("The in-place installer updater is available only in the installed Windows build.");
   }
-  const powershell = path.join(process.env.SystemRoot || "C:\\Windows", "System32",
-    "WindowsPowerShell", "v1.0", "powershell.exe");
-  if (!fs.existsSync(powershell)) throw new Error("Windows PowerShell was not found.");
-  const psQuote = (value) => "'" + String(value).replace(/'/g, "''") + "'";
-  const helper = path.join(path.dirname(installerPath), "install-update.ps1");
+  const systemRoot = process.env.SystemRoot || "C:\\Windows";
+  const commandProcessor = process.env.ComSpec || path.join(systemRoot, "System32", "cmd.exe");
+  if (!fs.existsSync(commandProcessor)) throw new Error("Windows Command Prompt was not found.");
+
+  const helper = path.join(path.dirname(installerPath), "install-update.cmd");
   const log = path.join(path.dirname(installerPath), "install-update.log");
   const launchLog = path.join(path.dirname(installerPath), "install-update-launch.log");
   const writeLaunchLog = (message) => {
     fs.appendFileSync(launchLog, "[" + new Date().toISOString() + "] " + message + "\r\n", "utf8");
   };
+  const cmdValue = (value) => String(value).replace(/"/g, '""');
   const script = [
-    "$ErrorActionPreference = 'Stop'",
-    "  $log = " + psQuote(log),
-    "function Write-UpdateLog([string]$message) {",
-    "  $timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'",
-    "  Add-Content -LiteralPath $log -Value \"[$timestamp] $message\" -Encoding UTF8",
-    "}",
-    "try {",
-    "  $orbMinerPid = " + process.pid,
-    "  Write-UpdateLog 'Updater helper started.'",
-    "  $deadline = (Get-Date).AddMinutes(2)",
-    "  while (Get-Process -Id $orbMinerPid -ErrorAction SilentlyContinue) {",
-    "    if ((Get-Date) -gt $deadline) { throw 'Timed out waiting for OrbMiner to exit.' }",
-    "    Start-Sleep -Milliseconds 400",
-    "  }",
-    "  Write-UpdateLog 'OrbMiner process exited.'",
-    "  $installer = " + psQuote(installerPath),
-    "  if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Downloaded installer is missing.' }",
-    "  Write-UpdateLog 'Starting NSIS installer silently.'",
-    "  $installerProcess = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait",
-    "  Write-UpdateLog ('Installer exit code: ' + $installerProcess.ExitCode)",
-    "  if ($installerProcess.ExitCode -ne 0) { throw ('Installer exited with code ' + $installerProcess.ExitCode) }",
-    "  Write-UpdateLog 'Installer completed successfully.'",
-    "  Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue",
-    "} catch {",
-    "  try { Write-UpdateLog ('ERROR: ' + $_.Exception.Message) } catch {}",
-    "  exit 1",
-    "}"
+    "@echo off",
+    "setlocal DisableDelayedExpansion",
+    'set "UPDATE_LOG=' + cmdValue(log) + '"',
+    'set "INSTALLER=' + cmdValue(installerPath) + '"',
+    'set "ORBMINER_PID=\${process.pid}"',
+    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] Updater helper started.',
+    "set /a WAIT_COUNT=0",
+    ":waitForOrbMiner",
+    'tasklist /FI "PID eq %ORBMINER_PID%" /NH | findstr /C:"%ORBMINER_PID%" >nul',
+    "if errorlevel 1 goto appExited",
+    "set /a WAIT_COUNT+=1",
+    "if %WAIT_COUNT% GEQ 120 goto appTimeout",
+    "timeout /t 1 /nobreak >nul",
+    "goto waitForOrbMiner",
+    ":appTimeout",
+    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] ERROR: Timed out waiting for OrbMiner to exit.',
+    "exit /b 1",
+    ":appExited",
+    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] OrbMiner process exited.',
+    'if not exist "%INSTALLER%" goto installerMissing',
+    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] Starting NSIS installer silently; Windows may request administrator approval.',
+    'start "" /wait "%INSTALLER%" /S',
+    'set "INSTALLER_EXIT=%ERRORLEVEL%"',
+    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] Installer exit code: %INSTALLER_EXIT%',
+    'if not "%INSTALLER_EXIT%"=="0" goto installerFailed',
+    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] Installer completed successfully.',
+    'del /q "%INSTALLER%" >nul 2>&1',
+    "exit /b 0",
+    ":installerMissing",
+    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] ERROR: Downloaded installer is missing.',
+    "exit /b 1",
+    ":installerFailed",
+    '>>"%UPDATE_LOG%" echo [%DATE% %TIME%] ERROR: Installer failed or elevation was cancelled.',
+    "exit /b 1"
   ].join("\r\n");
-  // Windows PowerShell 5.1 otherwise decodes UTF-8 without a BOM using the
-  // active ANSI code page. A BOM keeps user-profile paths with non-ASCII
-  // characters intact.
-  fs.writeFileSync(helper, "\uFEFF" + script, "utf8");
-  updateDiagnostic("PowerShell handoff prepared", { helper: path.basename(helper), installer: path.basename(installerPath), pid: process.pid });
-  // A stale log must never satisfy the startup handshake for a new attempt.
+
+  fs.writeFileSync(helper, script, "utf8");
+  updateDiagnostic("Command helper handoff prepared", {
+    helper: path.basename(helper), installer: path.basename(installerPath), pid: process.pid
+  });
   fs.rmSync(log, { force: true });
-  fs.writeFileSync(launchLog, "[" + new Date().toISOString() + "] Preparing PowerShell helper.\r\n", "utf8");
-  const child = spawn(powershell, [
-    "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper
-  ], { detached: true, windowsHide: true, stdio: "ignore" });
+  fs.writeFileSync(launchLog,
+    "[" + new Date().toISOString() + "] Preparing Windows command helper.\r\n", "utf8");
+
+  // cmd.exe starts the detached .cmd helper and normally exits with code 0.
+  // That exit is not a helper failure; only the helper's log marker confirms startup.
+  const command = 'start "" /b "' + cmdValue(helper) + '"';
+  const child = spawn(commandProcessor, ["/d", "/s", "/c", command], {
+    detached: true, windowsHide: true, stdio: "ignore", windowsVerbatimArguments: true
+  });
 
   let helperConfirmed = false;
   let failed = false;
@@ -549,7 +598,7 @@ function startInstallerAfterExit(installerPath) {
     if (startupPoll) clearInterval(startupPoll);
     updateInstallInProgress = false;
     try { writeLaunchLog("ERROR: " + error.message); } catch (_) {}
-    updateDiagnostic("PowerShell helper startup failed", { message: String(error && error.message || error) });
+    updateDiagnostic("Command helper startup failed", { message: String(error && error.message || error) });
     send("app:update-status", {
       stage: "error",
       message: "The update helper did not start correctly: " + error.message +
@@ -560,7 +609,7 @@ function startInstallerAfterExit(installerPath) {
 
   child.once("error", failStartup);
   child.once("spawn", () => {
-    try { writeLaunchLog("Windows created the PowerShell process; waiting for script startup confirmation."); } catch (_) {}
+    try { writeLaunchLog("Windows started the helper launcher; waiting for the script startup marker."); } catch (_) {}
     const startedAt = Date.now();
     startupPoll = setInterval(() => {
       let helperLog = "";
@@ -568,8 +617,8 @@ function startInstallerAfterExit(installerPath) {
       if (helperLog.includes("Updater helper started.")) {
         helperConfirmed = true;
         clearInterval(startupPoll);
-        try { writeLaunchLog("PowerShell script confirmed startup; closing OrbMiner for installation."); } catch (_) {}
-        updateDiagnostic("PowerShell script confirmed startup; closing OrbMiner.");
+        try { writeLaunchLog("Command helper confirmed startup; closing OrbMiner for installation."); } catch (_) {}
+        updateDiagnostic("Command helper confirmed startup; closing OrbMiner.");
         send("app:update-status", { stage: "installing" });
         updateInstallInProgress = true;
         isQuitting = true;
@@ -578,13 +627,15 @@ function startInstallerAfterExit(installerPath) {
         if (tray) { try { tray.destroy(); } catch (_) { tray = null; } }
         app.quit();
       } else if (Date.now() - startedAt > 15000) {
-        failStartup(new Error("PowerShell was created but did not write its startup confirmation within 15 seconds."));
+        failStartup(new Error("Windows started the helper launcher but no script startup marker appeared within 15 seconds."));
       }
     }, 100);
   });
   child.once("exit", (code, signal) => {
-    if (!helperConfirmed && !failed) {
-      failStartup(new Error("PowerShell exited before confirming startup (code " + code + ", signal " + (signal || "none") + ")."));
+    // A successful cmd.exe exit is expected after it detaches the helper.
+    if (!helperConfirmed && !failed && (code !== 0 || signal)) {
+      failStartup(new Error("The helper launcher exited before confirmation (code " + code +
+        ", signal " + (signal || "none") + ")."));
     }
   });
   child.unref();
