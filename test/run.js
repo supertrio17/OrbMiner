@@ -283,6 +283,10 @@ async function runEngine(opts) {
       "auto-start must leave an already-running normal Discord instance untouched");
   });
 
+  await check("main process JavaScript parses before packaging", () => {
+    new vm.Script(read("main.js"), { filename: "main.js" });
+  });
+
   await check("OrbMiner branding, GitHub updates and attribution are wired", () => {
     const main = read("main.js");
     const preload = read("preload.js");
