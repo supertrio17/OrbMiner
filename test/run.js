@@ -481,7 +481,7 @@ async function runEngine(opts) {
   });
 
   console.log("\\ninstalled Windows release and update flow");
-  await check("release build is an installed per-machine NSIS package, not portable", () => {
+  await check("release build is an installed per-user NSIS package, not portable", () => {
     const pkg = JSON.parse(read("package.json"));
     const targets = pkg.build.win.target.map((t) => typeof t === "string" ? t : t.target);
     assert(targets.includes("nsis"), "the Windows installer target is missing");
